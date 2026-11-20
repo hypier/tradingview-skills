@@ -48,7 +48,7 @@ Hosted MCP (27 `tradingview_*` tools): [mcp-tools.md](mcp-tools.md). Install / O
 | `timeframe` | `1`, `5`, `15`, `30`, `60`, `240`, `D`, `W`, `M` (minutes / Day / Week / Month) |
 | TA `interval` | `1`, `5`, `15`, `60`, `120`, `240`, `1D`, `1W`, `1M` (aliases `1h`/`2h`/`4h`) |
 | chart `type` | `HeikinAshi` (**default on `/api/price`**), `Japanese`, `Range` |
-| price `adjustment` | `splits` (default), `dividends` (alias query key `adj`) |
+| price `adjustment` | `splits` (default), `dividends` |
 | quote `session` | `regular` (default), `extended`, `premarket`, `postmarket` |
 | quote `fields` | `all` (default), `price`, `enhanced`, or a comma-separated field list |
 | search `filter` | `stock`, `crypto`, `forex`, `futures`, `index`, `funds`, `bond`, `options` (empty = all) |
@@ -89,11 +89,13 @@ Always Japanese OHLCV. No `type` parameter.
 |-------|----|----------|---------|-------|
 | `symbol` | path | yes | — | `EXCHANGE:TICKER` |
 | `timeframe` | query | no | `5` | see timeframe enum |
-| `range` | query | no | `10` | max 500; with `to` looks backward; with `from` looks forward |
+| `range` | query | no | `10` | Supports requesting 5,000 candles, subject to available history. `to` looks backward and `from` looks forward. |
 | `from` | query | no | — | Unix seconds; start time (forward page). **Wins over `to` if both set** |
 | `to` | query | no | — | Unix seconds; end time (backward page) |
-| `adjustment` | query | no | `splits` | `splits` or `dividends` (alias `adj`) |
+| `adjustment` | query | no | `splits` | `splits` or `dividends` |
 | `strictTo` | query | no | `false` | REST only; not on MCP |
+
+Price and OHLCV REST requests also accept `currency` for supported currencies, `backadjustment` for continuous futures, and `replay` for a historical candle snapshot. Replay uses Unix seconds and a positive `range`. Omit `from` and `to` in replay mode.
 
 MCP: `tradingview_get_ohlcv`.
 
@@ -113,12 +115,12 @@ MCP: `tradingview_get_ohlcv_batch`.
 |-------|----|----------|---------|-------|
 | `symbol` | path | yes | — | `EXCHANGE:TICKER` |
 | `timeframe` | query | no | `5` | see timeframe enum |
-| `range` | query | no | `10` | max 500 |
+| `range` | query | no | `10` | Supports requesting 5,000 candles, subject to available history. |
 | `from` | query | no | — | Unix seconds; wins over `to` |
 | `to` | query | no | — | Unix seconds |
 | `type` | query | no | `HeikinAshi` | `HeikinAshi`, `Japanese`, or `Range` |
-| `adjustment` | query | no | `splits` | `splits` or `dividends` (alias `adj`) |
-| `inputs` | query | no | — | JSON string of chart inputs |
+| `adjustment` | query | no | `splits` | `splits` or `dividends` |
+| `strictTo` | query | no | `false` | Preserve `to` as a historical cutoff near the current time. |
 
 MCP: `tradingview_get_price`.
 
