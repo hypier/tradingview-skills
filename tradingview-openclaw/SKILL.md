@@ -17,7 +17,7 @@ This skill provides analysis frameworks and methodologies for interpreting marke
 
 **Knowledge Base:**
 - API examples in `references/api-examples/` directory show data structures and response formats
-- Complete API documentation in `references/api-documentation.md` describes available data fields and parameters
+- The REST reference in `references/api-documentation.md` describes available data fields and parameters
 - Professional analysis methodologies in `references/` directory guide how to interpret and analyze market data
 
 ### Security and Content Safety
@@ -41,7 +41,7 @@ This skill provides analysis frameworks and methodologies for interpreting marke
 
 | Data Type | Data Structure | Key Fields | Example File |
 |-----------|----------|------------|--------------|
-| Price/OHLCV | Historical candlestick data | open, high, low, close, volume, time | 01-price-data.txt |
+| Price/OHLCV | Candles, newest first. Use Japanese OHLCV for returns | open, max (high), min (low), close, volume, time | 01-price-data.txt |
 | Real-time Quote | Current market quotes | price, change, volume, bid/ask | 02-quote-data.txt |
 | Market Search | Symbol search results | symbol, description, type, exchange | 03-market-search.txt |
 | Technical Analysis | Technical indicators | RSI, MACD, signals, indicators | 04-technical-analysis.txt |
@@ -52,7 +52,7 @@ This skill provides analysis frameworks and methodologies for interpreting marke
 
 ## Workflows
 
-**Analysis methodologies and frameworks** (see `workflows/` directory for detailed guidance):
+Each workflow lists the data it uses. Tool calls in the examples identify how a data provider or `tradingview-quantitative` can obtain those inputs. Apply the workflow to the data supplied to OpenClaw.
 
 ### Core Analysis
 - **`deep-stock-analysis.md`** - Deep individual stock analysis framework (quote + multi-timeframe price + technical indicators + news + calendar)
@@ -81,8 +81,8 @@ This skill provides analysis frameworks and methodologies for interpreting marke
 
 **Professional methodologies and data references** (see `references/` directory):
 
-- **`api-examples/`** - Real API request/response examples (9 files covering all endpoint types: price, quote, search, technical analysis, leaderboards, news, metadata, calendar, logo)
-- **`api-documentation.md`** - Complete TradingView API documentation (endpoints, parameters, metadata dictionary: market codes/tabs/columnsets/exchanges)
+- **`api-examples/`** - Real API request/response examples (historical samples for price, quote, search, technical analysis, leaderboards, news, metadata, calendar, logo)
+- **`api-documentation.md`** - REST routes, candle options, research response formats and metadata used in these workflows
 - **`api-tools-guide.md`** - API data structure guide (data combination patterns, best practices for various scenarios)
 - **`technical-analysis.md`** - Technical analysis methodology (comprehensive scoring model, trend/momentum/pattern/support-resistance scoring)
 - **`pattern-library.md`** - Pattern recognition library (classic patterns, recognition algorithms, success rate statistics)

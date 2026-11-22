@@ -21,7 +21,7 @@ Save the key for future calls (only after explicit user consent):
 
 Usage examples:
   python3 tv_api.py GET '/api/quote/NASDAQ:AAPL'
-  python3 tv_api.py GET '/api/price/BINANCE:BTCUSDT?timeframe=60&range=20'
+  python3 tv_api.py GET '/api/price/ohlcv/NASDAQ:AAPL?timeframe=5&range=20&session=extended'
   python3 tv_api.py GET '/api/metadata/markets'
   python3 tv_api.py POST '/api/screener/scan' --body '{"market":"america","range":[0,20]}'
   python3 tv_api.py POST '/api/quote/batch' --body '{"symbols":["NASDAQ:AAPL","NASDAQ:MSFT"]}'

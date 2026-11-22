@@ -53,4 +53,4 @@ curl --request GET \
 }
 ```
 
-Non-ETF symbols return HTTP 200 with `"is_etf": false` and an empty holdings list. `limit` defaults to 20 and caps at 100; `holdings_count` is the full count. QQQ is `NASDAQ:QQQ`, not `AMEX:QQQ`.
+Non-ETF symbols return HTTP 200 with `"is_etf": false` and an empty holdings list. `limit` defaults to 20 and caps at 100; `holdings_count` uses the provider’s total if supplied or the available holdings count before truncation. QQQ is `NASDAQ:QQQ`, not `AMEX:QQQ`.

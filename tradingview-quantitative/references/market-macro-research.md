@@ -8,4 +8,4 @@ Output regime, leading and weakening areas, catalysts, cross-asset implications,
 
 ## MCP composition
 
-Combine `tradingview_get_metadata`, `tradingview_get_leaderboard`, `tradingview_get_quote_batch`, `tradingview_get_world_economy_indicator_metadata`, `tradingview_get_world_economy_indicators`, `tradingview_get_calendar`, and `tradingview_get_news`. Use shared time windows when comparing markets.
+Use `tradingview_get_world_economy_indicators` for current country rankings and `tradingview_get_world_economy_indicator_metadata` to discover slugs. For historical comparisons, call `tradingview_get_economic_symbols` with a country and search term, then `tradingview_get_economic_data` with the returned ticker and an ISO date window. Its dates identify observation periods. For the announcement time and release surprise, query `tradingview_get_economic_calendar` by country, currency and importance. Use matching windows for leaderboard, quote and news comparisons.

@@ -26,7 +26,7 @@ Common market and language combinations:
 - Market filter options: stock/crypto/forex/futures/bond/etf/index/economic
 - Country/region filter
 - Language preference
-- Time range and limit
+- For paged headlines, inspect publication times and restrict the briefing to the requested period. The latest 200 headlines form the available pagination window.
 
 **Symbol-Specific News**: Can be filtered by specific stock symbols
 

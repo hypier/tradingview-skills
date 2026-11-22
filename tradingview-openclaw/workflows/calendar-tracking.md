@@ -18,25 +18,22 @@ Calendar types and their characteristics:
 
 ### Step 2: Time Range Considerations
 
-Time range parameters:
-- Typical query range: next 7-14 days
-- Custom date ranges supported
-- Maximum time span: 40 days
+For market-wide events from `tradingview_get_calendar`, use Unix seconds and a window of up to 40 days. For company earnings or dividends, use `tradingview_get_earnings_calendar` or `tradingview_get_dividends_calendar` with up to 50 symbols and inclusive `date_from` / `date_to` in ISO format. These tools filter known recent and upcoming events.
 
 ### Step 3: Market Scope Definition
 
 Market selection by calendar type:
-- Economic calendar: Supports multiple countries (america, china, japan, etc.)
+- For filtered macro releases, `tradingview_get_economic_calendar` accepts country codes such as `US,JP`, currencies, category and `min_importance`. Its date bounds use ISO dates or RFC3339.
 - Earnings/Dividend/IPO: Various markets available
 
 ### Step 4: Calendar Data Structure
 
-**Required Data Fields**:
+For market-wide `tradingview_get_calendar` requests, record the following parameters.
+
 - type: Calendar type (economic/earnings/revenue/ipo)
 - from: Start time (Unix timestamp)
 - to: End time (Unix timestamp)
-- market: Market code (comma-separated for multiple markets)
-```
+- market: Optional market code (comma-separated for multiple markets)
 
 ### Step 5: Filter and Sort Events
 

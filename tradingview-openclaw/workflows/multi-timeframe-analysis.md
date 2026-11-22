@@ -17,13 +17,13 @@ Use candlestick data and technical indicators across multiple timeframes to conf
 Call in parallel to get 4 timeframes:
 
 ```
-tradingview_get_price(symbol, timeframe='M', range=24)    # Monthly - 2 years
-tradingview_get_price(symbol, timeframe='W', range=52)    # Weekly - 1 year
-tradingview_get_price(symbol, timeframe='D', range=120)   # Daily - 6 months
-tradingview_get_price(symbol, timeframe='60', range=120)  # Hourly - 5 days
+tradingview_get_ohlcv(symbol, timeframe='M', range=24)    # Monthly - 2 years
+tradingview_get_ohlcv(symbol, timeframe='W', range=52)    # Weekly - 1 year
+tradingview_get_ohlcv(symbol, timeframe='D', range=120)   # Daily - 6 months
+tradingview_get_ohlcv(symbol, timeframe='60', range=120)  # Hourly - 5 days
 ```
 
-Optional: Use `type='HeikinAshi'` to get Heikin Ashi candles, filtering noise for clearer trend identification.
+For a separate smoothed trend chart, use `tradingview_get_price` with `type="HeikinAshi"`.
 
 ### Step 2: Get Technical Analysis Signals
 
@@ -31,7 +31,7 @@ Optional: Use `type='HeikinAshi'` to get Heikin Ashi candles, filtering noise fo
 tradingview_get_ta(symbol, include_indicators=true)
 ```
 
-The TA tool returns multi-period signals (1-minute to monthly) directly providing buy/sell/neutral signal aggregation for each period.
+Omitting `interval` returns the multi-period signal summary and daily detailed indicators. For hourly RSI or MACD, request `interval='60'` and `include_indicators=true`.
 
 ### Step 3: Trend Assessment for Each Period
 
@@ -101,7 +101,7 @@ Assess trend direction for each timeframe:
 **User**: "Multi-timeframe analysis of BTCUSDT"
 
 **Execution**:
-1. `get_price` × 4 timeframes (M/W/D/60)
+1. `get_ohlcv` × 4 timeframes (M/W/D/60)
 2. `get_ta(include_indicators=true)` → Multi-period signals
 3. Assess trend consistency across periods
 4. Identify key support/resistance levels

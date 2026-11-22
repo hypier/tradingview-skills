@@ -2,7 +2,7 @@
 
 Public guide: https://www.tradingviewapi.com/mcp/
 
-Hosted MCP exposes **25** `tradingview_*` tools (search, quotes, OHLCV, TA, news, calendars, leaderboards, screener, fundamentals, ideas, world economy, metadata). Argument details and REST equivalents: [mcp-tools.md](../mcp-tools.md).
+After connecting, use `tools/list` to inspect the hosted tools and their input schemas. The [MCP tool map](../mcp-tools.md) lists the 38 tools, including financial snapshots and history, per-symbol calendars, raw scanner fields and macro observation history.
 
 Recommended: add the hosted URL and **sign in with Console**. No JWT in the config file. Use a JWT or local RapidAPI OpenAPI MCP only when the client cannot complete OAuth.
 
@@ -14,7 +14,21 @@ Do **not** send a Console API key or RapidAPI key to `https://mcp.tradingviewapi
 
 Per-IDE one-click links, CLI commands, and JSON configs (Cursor, VS Code, Claude Code, Claude Desktop, Codex, Gemini, Windsurf): **[mcp-install.md](../mcp-install.md)**.
 
-After install, the first connection opens Console in the browser. The client stores refresh credentials. Older clients may use `"type": "streamable-http"` instead of `"http"`. Transport is Streamable HTTP (JSON-RPC 2.0): POST for `initialize` / `tools/list` / `tools/call`; GET opens the MCP session SSE stream (not market quote streaming).
+After install, the first connection opens Console in the browser. The client stores refresh credentials. Older clients may use `"type": "streamable-http"` instead of `"http"`. Use POST for JSON-RPC methods such as `initialize`, `tools/list` and `tools/call`. GET on `/mcp` returns an HTTP 401 OAuth challenge without credentials. An authenticated GET returns JSON describing the stateless HTTP service.
+
+For example, this `tools/call` request compares two named symbols using the same raw scanner columns. Read each returned row's `symbol` and `values` in `result.structuredContent.data`. Check `result.structuredContent.missing` for unresolved symbols.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "tools/call",
+  "params": {
+    "name": "tradingview_get_symbol_data_batch",
+    "arguments": {"symbols": ["NASDAQ:AAPL", "NASDAQ:MSFT"], "columns": ["close", "market_cap_basic"]}
+  }
+}
+```
 
 ## JWT fallback
 
@@ -40,7 +54,7 @@ curl -X POST https://tradingview-data1.p.rapidapi.com/api/mcp/generate \
   -H "x-rapidapi-key: YOUR_RAPIDAPI_KEY"
 ```
 
-Response includes `token`, `mcpUrl`, `expiresIn` (Basic 30 minutes, Ultra 15 days, Mega 30 days), `exampleConfig` (`type: http`), and `exampleConfigStreamableHttp`.
+For Console, an empty object uses the default MCP URL. To bind the token to the hosted URL explicitly, include `"resource":"https://mcp.tradingviewapi.com/mcp"` in the request body. The service checks the resource against its configured URLs. Token lifetime follows your plan. Read the issued lifetime and expiry from `expiresIn` and `expiresAt` (Unix milliseconds). The response also includes `token`, `mcpUrl`, `exampleConfig` and `exampleConfigStreamableHttp`.
 
 Put the JWT on the **hosted** URL. OAuth clients set headers for you. Manual JWT headers:
 
@@ -66,7 +80,7 @@ Authorization: Bearer YOUR_TOKEN
 }
 ```
 
-OAuth refresh renews the session. Manual JWTs must be regenerated before `expiresAt`. `POST /api/mcp/generate` caps: Basic 50 / month, Ultra 1,000 / month, Mega unlimited. Hosted MCP tool calls are not billed as REST quota.
+OAuth clients refresh their credentials automatically. Regenerate a manual JWT before `expiresAt`. Token generation is subject to the active plan’s monthly limit. Hosted MCP tool calls are excluded from monthly REST request usage.
 
 ## Local OpenAPI MCP (RapidAPI only)
 

@@ -3,6 +3,15 @@
 - Source: `openapi.json`
 - Live Requests: `disabled`
 
+## One-minute and 30-minute indicators
+
+```bash
+python3 scripts/tv_api.py GET '/api/ta/NASDAQ:AAPL/indicators?interval=1m&minute_aliases=true'
+python3 scripts/tv_api.py GET '/api/ta/NASDAQ:AAPL/indicators?interval=30'
+```
+
+Numeric `interval=1` also selects one minute. The default interpretation of `interval=1m` is monthly.
+
 ## Get Technical Analysis
 
 `GET /api/ta/{symbol}`
@@ -17,7 +26,7 @@ curl --request GET \
 
 ### Response
 
-OpenAPI example / fallback
+The archived example below omits the two-hour key. Current summaries also query interval `120`.
 
 ```json
 {

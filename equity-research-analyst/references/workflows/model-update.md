@@ -8,7 +8,8 @@ Use hosted TradingView MCP first for the numeric refresh:
 
 - `tradingview_get_market_data(symbol, category='all')` — current-period ratios, TTM history, next earnings date, current quarter metadata
 - `tradingview_get_market_data(symbol, category='financials_quarterly')` — reported quarterly three-statement actuals
-- `tradingview_get_market_data(symbol, category='analyst_recommendations')` — Street recommendation mix and price-target consensus
+- `tradingview_get_financial_history(symbol, period='fq')` — fiscal-period rows and YoY changes for the historical model
+- `tradingview_get_forecasts(symbol)` — Street recommendation mix, price targets and EPS/revenue estimates
 - `tradingview_get_market_data(symbol, category='enterprise_value')` — EV bridge and EV-based valuation context
 - `tradingview_get_quote(symbol, session='regular', fields='all')` — current price, market cap, and pre/post-market reaction
 
@@ -31,7 +32,7 @@ Determine the update trigger:
 - **Macro update**: Interest rates, FX, commodity prices changed
 - **Event-driven**: M&A, restructuring, new product, management change
 
-Then pull the structured refresh pack before changing the model: `tradingview_get_market_data` (`all`, `financials_quarterly`, `analyst_recommendations`, `enterprise_value`) and `tradingview_get_quote`.
+Before changing the model, pull the reported figures and current estimates for the affected periods using the tools above.
 
 ### Step 2: Plug New Data
 
@@ -87,7 +88,7 @@ Recalculate valuation with updated estimates:
 | EV/EBITDA (NTM EBITDA × target multiple) | | | |
 | **Price Target** | | | |
 
-Use `tradingview_get_quote` for current share price / market cap and `tradingview_get_market_data` (`enterprise_value`, `analyst_recommendations`) for market context around the revised target.
+Use `tradingview_get_quote` for current share price and market cap, `tradingview_get_market_data` with `category='enterprise_value'` for the EV bridge, and `tradingview_get_forecasts` for the consensus target.
 
 ### Step 5: Summary & Action
 

@@ -3,6 +3,14 @@
 - Source: `openapi.json`
 - Live Requests: `disabled`
 
+## Page through the symbol catalog
+
+```bash
+python3 scripts/tv_api.py GET '/api/symbols?q=AAPL&exchange=NASDAQ&type=stock&market=america&is_primary=true&limit=10&offset=0'
+```
+
+Read the qualified identifier from `data.symbols[].id`. If `data.has_more` is true, advance the offset by the returned `data.limit`.
+
 ## Search Markets
 
 `GET /api/search/market/{query}`

@@ -3,6 +3,34 @@
 - Source: `openapi.json`
 - Live Requests: `enabled`
 
+## Standard candles, replay and batch options
+
+From the skill directory, fetch NVDA intraday history including extended hours. The fixed Unix-second cutoff and `strictTo=true` keep the page anchored. To page backward, use the earliest returned `history[].time` as the next `to`.
+
+```bash
+python3 scripts/tv_api.py GET '/api/price/ohlcv/NASDAQ:NVDA?timeframe=1&range=500&session=extended&to=1794618000&strictTo=true'
+```
+
+For a snapshot of the BTC candle as it stood at a particular second, pass `replay` with a positive range and omit `from` and `to`. Both Price and OHLCV return Japanese candles in replay mode. `data.replay` identifies the snapshot time and `data.current.time` identifies the candle's opening time.
+
+```bash
+python3 scripts/tv_api.py GET '/api/price/BINANCE:BTCUSDT?timeframe=1&range=3&replay=1795065570'
+```
+
+Batch options belong to each item. The first item requests a EUR-denominated daily history. The second summarizes 20 daily bars with futures rolls back-adjusted. Check each item's `success` in `data.data` before reading its history or summary.
+
+```bash
+python3 scripts/tv_api.py POST '/api/price/ohlcv/batch' --body '{"requests":[{"symbol":"NASDAQ:AAPL","timeframe":"D","range":20,"currency":"EUR"},{"symbol":"CME_MINI:ES1!","timeframe":"D","range":20,"backadjustment":true,"summary":true}]}'
+```
+
+## Find earnings, dividend and split markers
+
+```bash
+python3 scripts/tv_api.py GET '/api/price/NASDAQ:AAPL/events?timeframe=D&range=100'
+```
+
+Read `type` and `time` from each entry in `data.events`. Earnings markers can include `actual` and `estimate`. Dividend markers can include `ex_date`.
+
 ## Get Price History
 
 `GET /api/price/{symbol}`

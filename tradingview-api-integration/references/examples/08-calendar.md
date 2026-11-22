@@ -5,10 +5,21 @@
 
 ## Table of Contents
 
+- [Filter events and company calendars](#filter-events-and-company-calendars)
 - [Get Economic Calendar Events](#get-economic-calendar-events)
 - [Get Earnings Calendar](#get-earnings-calendar)
 - [Get Revenue Calendar](#get-revenue-calendar)
 - [Get IPO Calendar](#get-ipo-calendar)
+
+## Filter events and company calendars
+
+```bash
+python3 scripts/tv_api.py GET '/api/calendar/economic?from=1793462420&to=1794585620&countries=US&currencies=USD&category=prices&min_importance=0'
+python3 scripts/tv_api.py GET '/api/calendar/earnings?from=1792108800&to=1795478399&symbols=NASDAQ:AAPL,HKEX:700&limit=10'
+python3 scripts/tv_api.py GET '/api/calendar/revenue?from=1792108800&to=1795478399&symbols=NASDAQ:AAPL,NASDAQ:MSFT&limit=10'
+```
+
+Use Unix seconds for both required date bounds. Filtered macro events are in `data.result`. Earnings and dividend calendars return symbol rows in `data.data` with the count before the limit in `data.totalCount`.
 
 ## Get Economic Calendar Events
 

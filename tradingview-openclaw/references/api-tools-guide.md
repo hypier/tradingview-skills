@@ -1,6 +1,6 @@
 # API Tools Usage Guide
 
-> Metadata-first rules, API combination patterns, best practices for various scenarios
+The examples below use abbreviated MCP names. On the hosted TradingView MCP, `get_ohlcv` means `tradingview_get_ohlcv`. OpenClaw can apply the same workflows to supplied data.
 
 ---
 
@@ -23,7 +23,7 @@ No need to call metadata every time, here are common values:
 
 - **North America**: america, canada
 - **Europe**: uk, germany, france, switzerland, spain, italy
-- **Asia**: china, hong-kong, japan, korea, india, taiwan, singapore
+- **Asia**: china, hongkong, japan, korea, india, taiwan, singapore
 - **Others**: australia, brazil
 
 ### Common columnset Quick Reference
@@ -54,7 +54,7 @@ Screener `preset_fields` use snake_case (`income_statement`, `technicals`). Lead
 3. get_ohlcv(symbol, timeframe='D', range=120) → Real daily Japanese candles (do not use get_price; that defaults to Heikin-Ashi)
 4. get_ta(symbol, include_indicators=true) → Detailed technical indicators
 5. get_news(symbol=symbol, lang='zh-Hans') → Related news
-6. get_calendar(type='earnings', from/to) → Recent earnings dates
+6. get_earnings_calendar(symbols=[symbol]) → Known company earnings dates
 ```
 
 ### Pattern 2: Smart Stock Screening (Technical + Fundamental)
@@ -62,9 +62,9 @@ Screener `preset_fields` use snake_case (`income_statement`, `technicals`). Lead
 ```
 1. get_metadata(type='markets') → Confirm market_code
 2. get_metadata(type='tabs', asset_type='stocks') → Confirm tab
-3. get_leaderboard(asset_type='stocks', tab='gainers', market_code, columnset='overview') → Candidate pool
-4. get_leaderboard(same, columnset='valuation') → Valuation data
-5. get_leaderboard(same, columnset='profitability') → Profitability data
+3. get_leaderboard(asset_type='stocks', tab='gainers', market_code='america', columnset='overview') → Candidate pool
+4. get_leaderboard(asset_type='stocks', tab='gainers', market_code='america', columnset='valuation') → Valuation data
+5. get_leaderboard(asset_type='stocks', tab='gainers', market_code='america', columnset='profitability') → Profitability data
 6. For Top candidates: get_ta(symbol, include_indicators=true) → Technical verification
 7. For Top candidates: get_ohlcv(symbol, timeframe='D', range=60) → K-line verification
 ```
@@ -84,28 +84,28 @@ Signal consistency: Monthly/weekly/daily trend direction consistent → High con
 ### Pattern 4: Sector Rotation Analysis
 
 ```
-1. get_metadata(type='tabs', asset_type='stocks') → Get all tabs
-2. get_leaderboard(tab='best-performing', columnset='performance') → Sector performance
-3. Compare performance columnset data from different tabs
-4. get_news(market='stock', market_country='CN') → News confirm hotspots
+1. get_metadata(type='tabs', asset_type='indices') → Find the S&P sectors tab
+2. get_leaderboard(asset_type='indices', tab='snp', columnset='performance') → S&P sector index returns
+3. Compare returns over the same period across sectors
+4. get_news(market='stock', market_country='US') → Review recent US market news
 ```
 
 ### Pattern 5: Fundamental Screening
 
 ```
-1. get_leaderboard(tab='high-dividend', columnset='dividends') → High dividend
-2. get_leaderboard(tab='all-stocks', columnset='valuation') → Low valuation
-3. get_leaderboard(tab='all-stocks', columnset='profitability') → High ROE
+1. get_leaderboard(asset_type='stocks', market_code='america', tab='high-dividend', columnset='dividends') → High dividend
+2. get_leaderboard(asset_type='stocks', market_code='america', tab='all-stocks', columnset='valuation') → Valuation metrics
+3. get_leaderboard(asset_type='stocks', market_code='america', tab='all-stocks', columnset='profitability') → Profitability metrics
 4. Cross-filter above results → Value stock candidates
 ```
 
 ### Pattern 6: Market Review
 
 ```
-1. get_leaderboard(tab='gainers', market_code, count=50) → Gainers
-2. get_leaderboard(tab='losers', market_code, count=50) → Losers
-3. get_leaderboard(tab='active', market_code) → Active stocks
-4. get_leaderboard(tab='unusual-volume', market_code) → Unusual volume
+1. get_leaderboard(asset_type='stocks', tab='gainers', market_code='china', count=50) → Gainers
+2. get_leaderboard(asset_type='stocks', tab='losers', market_code='china', count=50) → Losers
+3. get_leaderboard(asset_type='stocks', tab='active', market_code='china') → Active stocks
+4. get_leaderboard(asset_type='stocks', tab='unusual-volume', market_code='china') → Unusual volume
 5. get_news(market_country='CN', lang='zh-Hans', limit=10) → News
 6. For each news: get_news_detail(news_id) → Full content
 ```
@@ -121,7 +121,9 @@ Signal consistency: Monthly/weekly/daily trend direction consistent → High con
 | Real OHLC for returns, stops, targets, backtests | `get_ohlcv` (Japanese candles) |
 | Heikin-Ashi or Range visualization | `get_price` with `type='HeikinAshi'` or `Range` |
 
-`get_price` **defaults to HeikinAshi**. Do not treat it as Japanese OHLCV.
+On MCP, `get_price` defaults to HeikinAshi and accepts up to 500 bars. `get_ohlcv` accepts up to 5,000. Each supports a Unix-second `from` (forward) or `to` (backward), `adjustment` (`splits` or `dividends`), and `session` (`regular` or `extended`). The batch tools take up to 10 such requests. Set `summary=true` on OHLCV for aggregate window statistics or omit it when you need individual bars.
+
+Use the REST integration for `replay`, `currency`, `strictTo` and `backadjustment`. See the [candle parameter reference](api-documentation.md).
 
 ### Timeframe Selection
 
@@ -138,7 +140,9 @@ Signal consistency: Monthly/weekly/daily trend direction consistent → High con
 
 ### get_ta include_indicators Return Fields
 
-Key fields returned when setting `include_indicators=true`:
+With `include_indicators=true` and no interval, the summary covers multiple timeframes and detailed indicators use daily data. Set `interval='60'` for hourly indicators. Lowercase `1m` is monthly by default. Set `minute_aliases=true` to use lowercase minute aliases.
+
+Detailed indicator fields include the following.
 
 - **RSI(14)**: Relative Strength Index (>70 overbought, <30 oversold)
 - **MACD**: Trend momentum (DIF, DEA, histogram)
@@ -160,7 +164,7 @@ Key fields returned when setting `include_indicators=true`:
 
 ### get_calendar Timestamps
 
-Calendar queries require Unix timestamps (seconds), time span not exceeding 40 days:
+The market-wide `get_calendar` takes Unix seconds and a window of up to 40 days. The dedicated `get_earnings_calendar`, `get_dividends_calendar` and `get_economic_calendar` tools accept inclusive `date_from` / `date_to` in ISO format. For example, pass `symbols=['NASDAQ:AAPL']` to filter earnings or dividends to Apple.
 
 ```javascript
 // Current time

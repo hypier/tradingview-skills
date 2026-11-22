@@ -8,9 +8,21 @@ Access real-time market data from TradingView with our comprehensive REST API an
 Historical and real-time OHLCV candlestick data.
 - **GET /api/price/ohlcv/{symbol}** — Japanese candles for real prices / returns / backtests
 - **POST /api/price/ohlcv/batch** — Japanese candles, max 10
-- **GET /api/price/{symbol}** — chart styles; **default type is HeikinAshi**, not Japanese. Pass `type=Japanese` or use `/ohlcv`
+- **GET /api/price/{symbol}** — chart styles. Ordinary history defaults to HeikinAshi. Set `type=Japanese` for standard candles.
 - **POST /api/price/batch** — same defaults as GET, max 10
 - **GET /api/price/{symbol}/events** — earnings/dividend/split markers
+
+Price and OHLCV accept the following options on a single request or on each item in a batch.
+
+| Analysis need | REST parameters | How to interpret the result |
+| --- | --- | --- |
+| Compare historical candles | `from` or `to` in Unix seconds and `range` in bars | `from` pages forward and takes precedence. `to` pages backward. Add `strictTo=true` to preserve a near-live cutoff. |
+| Include pre- and post-market trades | `session=extended` on supported intraday symbols | Extended hours include regular hours. The default is `regular`. |
+| Adjust for corporate actions or futures rolls | `adjustment=splits` (default) or `dividends`, and optional boolean `backadjustment` | Continuous futures use roll adjustment when `backadjustment=true` or when it is omitted with `adjustment=dividends`. |
+| Compare prices in one currency | `currency=EUR`, for example | Check `info.currency_code` on each result before comparing prices. |
+| Reconstruct an in-progress candle | `replay=<unix_seconds>` and positive `range` | Omit `from` and `to`. Replay uses Japanese candles. The snapshot close can differ from the completed bar’s close. |
+
+For example, `GET /api/price/ohlcv/NASDAQ:AAPL?timeframe=5&range=30&session=extended&currency=EUR` requests 30 five-minute bars in EUR including extended hours. `history` is newest first and individual bars use `max` and `min`. On OHLCV, `summary=true` replaces `history` with window statistics, including `high` and `low`.
 
 ### 💹 Real-time Quotes
 Live market quotes with current prices, bid/ask spreads, volume, and price changes for real-time trading decisions.
@@ -21,10 +33,24 @@ Live market quotes with current prices, bid/ask spreads, volume, and price chang
 Search and discover trading instruments across stocks, crypto, forex, and other asset types by keyword or symbol.
 - **GET /api/search/market/{query}** - Search for stocks, crypto, forex, and other markets by keyword (supports optional filter and offset parameters)
 
+For catalog filters such as exchange, sector or primary listing, use `GET /api/symbols?q=AAPL&exchange=NASDAQ&is_primary=true`. The catalog also supports `type`, `market`, `limit` and `offset`.
+
 ### 📈 Technical Analysis
 Professional technical analysis signals and indicators to identify buy/sell opportunities across multiple timeframes.
 - **GET /api/ta/{symbol}** - Get professional technical analysis signals (Buy/Sell/Neutral) across multiple timeframes
 - **GET /api/ta/{symbol}/indicators** - Get detailed technical indicators data (RSI, MACD, Stoch, CCI, ADX, moving averages, pivot points, etc.)
+
+The indicators route accepts `interval` (default `1D`). Use numeric minutes such as `5` or enable lowercase minute aliases with `interval=5m&minute_aliases=true`. Under the default parsing rules, `1m` means monthly.
+
+### Research data
+
+| Data needed | REST request |
+| --- | --- |
+| Financial snapshot | `GET /api/market-data/{symbol}?view=financials&metric=pe,roe&period=ttm`. The `fields` map identifies each metric’s source column. |
+| Quarterly or annual history | `GET /api/market-data/{symbol}/history-quarterly?format=rows` or `GET /api/market-data/{symbol}/history-annual?format=rows`. The parameters `date_from` and `date_to` filter fiscal period-end dates inclusively. |
+| Analyst consensus and estimates | `GET /api/market-data/{symbol}/forecast?format=normalized` |
+| Exact-symbol screener fields | Discover columns with `GET /api/screener/presets?asset_type=stock&format=columns&search=close`. Send `{"symbols":["NASDAQ:AAPL"],"fields":["close","volume"]}` to `POST /api/screener/scan` (up to 50 symbols and 100 fields). |
+| Economic observations | Find tickers with `GET /api/metadata/world-economy/indicators?view=symbols&country=US`. Request a returned ticker with `GET /api/price/ohlcv/{symbol}?format=observations`. Each row has an observation date and value in native units. Use the economic calendar for release times. |
 
 ### 🔄 Batch API
 Efficiently retrieve data for multiple symbols in a single request. Batch Get Price Data for up to 10 symbols to retrieve candlestick data, and Batch Get Quotes for up to 10 symbols to access real-time quotes.
@@ -49,6 +75,7 @@ Access financial news and market updates filtered by symbol, market type, langua
 - `lang` (optional) - Language code (default: "en", e.g., "en", "zh-Hans", "ja")
 - `market` (optional, only for /api/news) - Market type filter (stock, crypto, forex, futures, bond, etf, index, economic)
 - `market_country` (optional) - Market country code filter (e.g., "US", "CN")
+- For page metadata on `GET /api/news`, set `paginate=true`. Use `limit` (1–200, default 20) and `offset` (default 0). Read `data.items` and follow `data.next_offset` while `data.has_more` within the latest 200 headlines.
 
 ### 🏆 Market Leaderboards
 Discover top performers, gainers, losers, and trending instruments across different asset types and markets.
@@ -73,7 +100,7 @@ Discover top performers, gainers, losers, and trending instruments across differ
 ### 📋 Metadata
 Retrieve API configuration data including available markets, tabs, column sets, supported languages, and exchanges.
 - **GET /api/metadata/markets** - Get all available market codes
-- **GET /api/metadata/tabs** - Get all available tab configurations (optional `type` filter)
+- **GET /api/metadata/tabs** - Filter tabs by REST `type`. For FX use `type=currencies` here and request leaderboard data from `/api/leaderboard/forex`.
 - **GET /api/metadata/columnsets** - Get column set metadata by asset type
 - **GET /api/metadata/languages** - Get supported language list
 - **GET /api/metadata/exchanges** - Get all available exchanges list
@@ -124,7 +151,7 @@ The API supports 353+ exchanges across different asset types. Here are some of t
 
 ### 📅 Calendar Events
 Access economic calendar, earnings calendar, dividends calendar, and IPO calendar data for tracking important market events.
-- **GET /api/calendar/economic** - Get economic calendar events (supports multiple countries via market_code)
+- **GET /api/calendar/economic** - Get economic calendar events (supports multiple countries via market or countries)
 - **GET /api/calendar/earnings** - Get earnings calendar with earnings release dates and forecasts
 - **GET /api/calendar/revenue** - Get dividends calendar with dividend ex-dates and payment dates
 - **GET /api/calendar/ipo** - Get IPO calendar with IPO offer times and details
@@ -132,10 +159,12 @@ Access economic calendar, earnings calendar, dividends calendar, and IPO calenda
 **Calendar Parameters:**
 - `from` (required) - Start time (Unix timestamp in seconds, e.g., 1769356800)
 - `to` (required) - End time (Unix timestamp in seconds, e.g., 1769961599)
-- `market` (optional) - Market code(s), comma-separated (e.g., "america,china", default: "america")
+- `market` (optional) - Comma-separated market codes such as `america,china`. Earnings, dividends and IPO default to `america`.
+- The `from` / `to` window spans up to 40 days. On earnings and revenue, `symbols` accepts 1–50 comma-separated tickers and overrides `market`. Optional `limit` (1–200) caps returned symbol rows.
+- On economic events, `countries` (such as `US,EU`) overrides `market`. Use `currencies`, `category` and `min_importance` (−1 all, 0 medium/high, 1 high) to narrow results.
 
 **Response Format:**
-All calendar endpoints return data in standard JSON format:
+The earnings calendar returns ranked symbol rows. Economic releases are under `data.result` in the historical sample. An earnings row is illustrated below.
 ```json
 {
   "success": true,
@@ -186,10 +215,9 @@ Get TradingView logo images. The logo path should be obtained from currency-logo
 | **Stock Companies** | `apple`, `microsoft`, `alphabet`, `tesla`, `amazon`, `meta-platforms`, `nvidia`, `jpmorgan-chase`, `visa`, `johnson-and-johnson`, `berkshire-hathaway`, `unitedhealth-group`, `mastercard`, `home-depot`, `bank-of-america` |
 | **Countries/Regions** | `country/EU`, `country/US`, `country/GB`, `country/JP`, `country/CN`, `country/CA`, `country/AU`, `country/DE`, `country/FR`, `country/IN`, `country/KR`, `country/SG`, `country/HK`, `country/CH`, `country/NL` |
 
-### ⚡ WebSocket Real-time Data
-WebSocket endpoint for real-time price updates, quotes, and market data streaming.
+### ⚡ Streaming snapshots
 
-**Note:** This section describes the WebSocket API structure for reference. The actual WebSocket endpoints shown use example domains for documentation purposes.
+`POST /api/token/generate` returns a JWT and the `wsUrl` and `sseUrl` for the caller’s entry point. For SSE, supply `token` and comma-separated `symbols` on `sseUrl`. Use `type=price&timeframe=15` for 15-minute candles. All symbols on that connection share one timeframe (default `5`). For quotes, use `type=quote&fields=lp,lp_time`. Snapshot replays preserve `receivedAt`. Use `data.lp_time` for the upstream trade time.
 
 
 ## Key Features
@@ -288,7 +316,7 @@ Use these exact IDs. `income_statement`, `balance_sheet`, `cash_flow`, and `tech
 | performance | Performance |
 | technicals | Technicals |
 
-### Cryptocurrencies (20 tabs, 3 column sets)
+### Cryptocurrencies (20 tabs, 7 column sets)
 
 | Tab ID | Title | Market Code Required |
 |--------|-------|---------------------|
@@ -319,9 +347,13 @@ Use these exact IDs. `income_statement`, `balance_sheet`, `cash_flow`, and `tech
 |---------------|-------|
 | overview | Overview |
 | performance | Performance |
+| valuation | Valuation |
+| addresses | Addresses |
+| transactions | Transactions |
+| sentiment | Sentiment |
 | technicals | Technicals |
 
-### Futures (7 tabs, 2 column sets)
+### Futures (7 tabs, 3 column sets)
 
 | Tab ID | Title | Market Code Required |
 |--------|-------|---------------------|
@@ -339,6 +371,7 @@ Use these exact IDs. `income_statement`, `balance_sheet`, `cash_flow`, and `tech
 |---------------|-------|
 | overview | Overview |
 | performance | Performance |
+| technicals | Technicals |
 
 ### Forex (10 tabs, 3 column sets)
 
@@ -363,7 +396,7 @@ Use these exact IDs. `income_statement`, `balance_sheet`, `cash_flow`, and `tech
 | performance | Performance |
 | technicals | Technicals |
 
-### Government Bonds (17 tabs, 2 column sets)
+### Government Bonds (17 tabs, 0 column sets)
 
 | Tab ID | Title | Market Code Required |
 |--------|-------|---------------------|
@@ -385,14 +418,9 @@ Use these exact IDs. `income_statement`, `balance_sheet`, `cash_flow`, and `tech
 | india | India | No |
 | japan | Japan | No |
 
-**Column Sets:**
+Omit `columnset` for this asset type. Its configured tabs supply the available fields.
 
-| Column Set ID | Title |
-|---------------|-------|
-| overview | Overview |
-| performance | Performance |
-
-### Corporate Bonds (6 tabs, 1 column set)
+### Corporate Bonds (6 tabs, 0 column sets)
 
 | Tab ID | Title | Market Code Required |
 |--------|-------|---------------------|
@@ -403,13 +431,9 @@ Use these exact IDs. `income_statement`, `balance_sheet`, `cash_flow`, and `tech
 | fixed-coupon | Fixed Coupon | No |
 | zero-coupon | Zero Coupon | No |
 
-**Column Sets:**
+Omit `columnset` for this asset type. Its configured tabs supply the available fields.
 
-| Column Set ID | Title |
-|---------------|-------|
-| overview | Overview |
-
-### ETFs/Funds (40 tabs, 3 column sets)
+### ETFs/Funds (40 tabs, 9 column sets)
 
 | Tab ID | Title | Market Code Required |
 |--------|-------|---------------------|
@@ -460,6 +484,12 @@ Use these exact IDs. `income_statement`, `balance_sheet`, `cash_flow`, and `tech
 |---------------|-------|
 | overview | Overview |
 | performance | Performance |
+| extendedHours | Extended Hours |
+| fundFlows | Fund Flows |
+| dividends | Dividends |
+| navPerformance | Nav Performance |
+| holdings | Holdings |
+| risk | Risk |
 | technicals | Technicals |
 
 ## Market Codes
@@ -522,7 +552,7 @@ Market codes are required for stock leaderboard queries. Available market codes:
 | Asia & Oceania | Australia | australia |
 | Asia & Oceania | Bangladesh | bangladesh |
 | Asia & Oceania | China | china |
-| Asia & Oceania | Hong Kong | hong-kong |
+| Asia & Oceania | Hong Kong | hongkong |
 | Asia & Oceania | Indonesia | indonesia |
 | Asia & Oceania | India | india |
 | Asia & Oceania | Japan | japan |
@@ -544,7 +574,7 @@ The API supports the following languages (use `lang` parameter):
 | Code | Language |
 |------|----------|
 | en | English |
-| zh | 简体中文 |
+| zh_CN | 简体中文 |
 | de | Deutsch |
 | fr | Français |
 | es | Español |

@@ -26,7 +26,7 @@ Web Search remains necessary for rumors, full article context, and event types n
 ## Execution Notes
 
 - If you start from company names, resolve symbols first via `tradingview_search_market(query, filter='stock')` and keep the resolved `EXCHANGE:TICKER` as canonical.
-- Prefer `tradingview_get_quote` or `tradingview_get_quote_batch` for overnight / pre-market context. The payload shape is nested, with key quote fields under `data.data`.
+- For a single premarket quote, read `structuredContent.data` from `tradingview_get_quote`. For up to 10 names, use `tradingview_get_quote_batch` and read each successful row's `data` in `structuredContent.data[]`.
 - Treat venue-like exchange fields from quote-style payloads as market-data context, not definitive primary-listing metadata.
 
 ## Workflow

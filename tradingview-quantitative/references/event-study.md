@@ -8,4 +8,6 @@ Output event facts, abnormal or relative performance, volatility and volume resp
 
 ## MCP composition
 
-Use `tradingview_get_calendar` or `tradingview_get_news` to identify events, `tradingview_get_price_events` for historical markers, and `tradingview_get_ohlcv` or `_batch` plus benchmark quotes for pre/post calculations. Use `tradingview_search_market` when the affected universe is described by name.
+Use `tradingview_get_calendar` or `tradingview_get_news` to identify events and `tradingview_get_price_events` for historical markers. Use `tradingview_get_ohlcv_batch` with the same timeframe and session for the affected instrument and benchmark to calculate pre/post relative returns. Use `tradingview_search_market` when the affected universe is described by name.
+
+For a list of known tickers, `tradingview_get_earnings_calendar` and `tradingview_get_dividends_calendar` expose each symbol’s latest and next known events. Use historical markers for older samples. For an after-hours earnings release, fetch intraday OHLCV with `session="extended"` on both the stock and benchmark, then check that the returned bars cover the announcement.

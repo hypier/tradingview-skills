@@ -5,6 +5,7 @@
 
 ## Table of Contents
 
+- [Find raw fields and query exact symbols](#find-raw-fields-and-query-exact-symbols)
 - [Scan Stock Assets](#scan-stock-assets)
 - [Get Screener Preset Field Groups](#get-screener-preset-field-groups)
 - [Get Screener Filter Option Metadata](#get-screener-filter-option-metadata)
@@ -13,6 +14,15 @@
 - [Scan CEX Assets](#scan-cex-assets)
 - [Scan DEX Assets](#scan-dex-assets)
 - [Scan Crypto Assets](#scan-crypto-assets)
+
+## Find raw fields and query exact symbols
+
+```bash
+python3 scripts/tv_api.py GET '/api/screener/presets?format=columns&asset_type=all&search=RSI'
+python3 scripts/tv_api.py POST '/api/screener/scan' --body '{"symbols":["NASDAQ:AAPL","BINANCE:BTCUSDT"],"fields":["close","RSI|60"]}'
+```
+
+Read the raw field name (including its interval suffix) in each row's `values` object in `data.data`. Check `data.partial` and `data.missing` when comparing symbols.
 
 ## Scan Stock Assets
 

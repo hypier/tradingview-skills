@@ -10,11 +10,13 @@ Use hosted TradingView MCP for structured catalyst data (see `../mcp-research-da
 from = Math.floor(Date.now() / 1000)
 to = from + 30 * 86400   # required Unix-seconds integers; span ≤ 40 days
 
-tradingview_get_calendar(type='earnings', from=from, to=to, market='america')
-tradingview_get_calendar(type='revenue', from=from, to=to, market='america')
+symbols = ['NASDAQ:AAPL', 'NASDAQ:MSFT']
+date_from = new Date(from * 1000).toISOString()
+date_to = new Date(to * 1000).toISOString()
+tradingview_get_earnings_calendar(symbols=symbols, date_from=date_from, date_to=date_to)
+tradingview_get_dividends_calendar(symbols=symbols, date_from=date_from, date_to=date_to)
 tradingview_get_calendar(type='ipo', from=from, to=to, market='america')
 tradingview_get_calendar(type='economic', from=from, to=to, market='america')
-tradingview_get_market_data(symbol, category='indicators')  # earnings_release_next_date
 ```
 
 Never pass empty `from`/`to`, `"now"`, or date labels. Use `market='america,china'` for economic events only when the user asked for China macro. Web Search is still needed for unstructured catalysts such as product launches, FDA decisions, M&A milestones, management transitions, and lockup expirations.

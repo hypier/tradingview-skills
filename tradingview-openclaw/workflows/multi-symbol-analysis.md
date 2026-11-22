@@ -27,12 +27,12 @@ Parameter description:
 
 ### Step 3: Batch Get Historical Charts
 
-Call `tradingview_get_price_batch` to get historical data for all symbols:
+Call `tradingview_get_ohlcv_batch` to get historical data for all symbols:
 
 ```
 Parameter description:
-- requests: Request array (each contains symbol, timeframe, range)
-- Maximum 10 requests
+- requests: 1–10 items, each with symbol and optional timeframe, range, adjustment and session
+- Use the same timeframe, adjustment and session for comparable returns. Read history for each successful item.
 ```
 
 ### Step 4: Get Technical Analysis Individually
@@ -64,7 +64,7 @@ Output comprehensive comparison report:
 
 **Execution**:
 1. Call `tradingview_get_quote_batch` to get real-time quotes
-2. Call `tradingview_get_price_batch` to get daily chart data
+2. Call `tradingview_get_ohlcv_batch` to get daily chart data
 3. Call `tradingview_get_ta` individually to get technical analysis
 4. Generate comparison table, highlighting best performers for each metric
 
@@ -84,6 +84,6 @@ Output comprehensive comparison report:
 
 **Execution**:
 1. Call `tradingview_get_quote_batch`, symbols=["BINANCE:BTCUSDT", "BINANCE:ETHUSDT"]
-2. Call `tradingview_get_price_batch` to get historical charts
+2. Call `tradingview_get_ohlcv_batch` to get historical charts
 3. Get technical analysis signals individually
 4. Compare trend strength and overbought/oversold conditions

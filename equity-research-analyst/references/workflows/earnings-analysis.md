@@ -108,11 +108,13 @@ The earnings update process follows 5 phases:
 
 **⭐ PREFERRED: Pull structured data via TradingView MCP FIRST**
 
-Before unstructured Web Search, call hosted `tradingview_*` tools. One call to `tradingview_get_market_data(symbol, category='all')` returns company info, TTM financials with 8-quarter history arrays, current-period ratios, and next-quarter consensus EPS — covering ~70% of an earnings update's numerical content.
+Before unstructured Web Search, use the hosted tools for reported quarterly results, historical comparisons and consensus estimates.
 
 See `../mcp-research-data-guide.md` (Scenario A) for the tool calls and the JSON-field-to-report-field mapping table:
 
-- `tradingview_get_market_data(symbol, category='all')` — TTM financials, 8-quarter history arrays, current-period ratios, next-quarter consensus EPS
+- `tradingview_get_market_data(symbol, category='all')` — TTM financials and current-period ratios
+- `tradingview_get_financial_history(symbol, period='fq')` — reported quarterly revenue, EPS and YoY changes by fiscal period
+- `tradingview_get_forecasts(symbol)` — matched quarterly EPS and revenue actuals and estimates for surprise calculations
 - `tradingview_get_market_data(symbol, category='analyst_recommendations')` — analyst ratings and target-price consensus
 - `tradingview_get_market_data(symbol, category='financials_quarterly')` — quarterly three-statement data
 - `tradingview_get_ohlcv(symbol, timeframe='D', range=252)` — daily Japanese candles for the stock price chart

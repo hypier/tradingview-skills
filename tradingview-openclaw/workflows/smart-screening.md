@@ -66,7 +66,7 @@ Screening criteria (see `references/technical-analysis.md` scoring model):
 For Top 10 that pass technical screening, get K-line confirmation:
 
 ```
-tradingview_get_price(symbol, timeframe='D', range=60)
+tradingview_get_ohlcv(symbol, timeframe='D', range=60)
 ```
 
 Verify:
@@ -107,9 +107,9 @@ Calculate total score (100-point system) according to `references/technical-anal
 **User**: "Screen for strong stocks in the US technology sector"
 
 **Execution**:
-1. `get_metadata(type='markets')` → america
-2. `get_leaderboard(tab='gainers', market_code='america', count=100)` → Gainers
-3. `get_leaderboard(tab='gainers', market_code='america', columnset='valuation')` → Valuation
-4. Top 10–15 individual `get_ta(include_indicators=true)` → Technical screening
+1. Use `tradingview_get_screener_filter_options(asset_type='stock', ids=['sector'])` and select the matching `value` from `enumValues.sector` as `sector_value`.
+2. `tradingview_screen_assets(asset_type='stock', market='america', filters={'sector':[sector_value]}, preset_fields=['performance','valuation'], sort={'sortBy':'Perf.1M','sortOrder':'desc'}, range=[0,100])` → Rank stocks in that sector by one-month return.
+3. Compare valuations within the resulting shortlist.
+4. For each of the top 10–15 tickers, use `tradingview_get_ta(symbol, include_indicators=true)` for technical screening.
 5. Top 8 OHLCV daily bars → K-line verification
 6. Comprehensive scoring → Output Top 10 report

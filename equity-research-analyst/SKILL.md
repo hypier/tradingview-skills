@@ -77,7 +77,8 @@ Before Web Search, pull structured numeric data (financials, TTM ratios, analyst
 - Use the resolved symbol from search as the canonical identifier for the workflow. Do not rely on `data.company.ticker` or `data.company.exchange` from `tradingview_get_market_data` as the canonical listing identifier, because those fields may be null or may reflect a quote venue rather than the primary exchange.
 
 ### Calendar windows
-- `tradingview_get_calendar` requires Unix-seconds integers for `from` and `to`. Never pass empty strings, `"now"`, or `"now+14days"`.
+- For a named coverage list, use `tradingview_get_earnings_calendar` or `tradingview_get_dividends_calendar` with `symbols` (1–50) and optional inclusive ISO `date_from` / `date_to`.
+- For a market-wide calendar, `tradingview_get_calendar` requires Unix-seconds integers for `from` and `to`. Never pass empty strings, `"now"`, or `"now+14days"`.
 - Compute `from = Math.floor(Date.now() / 1000)` and `to = from + 14 * 86400` (or up to 30 days). Max span is 40 days.
 - English/US prompts default to `market='america'`. Add `china` only when the user asked for A-shares or China macro.
 
@@ -98,7 +99,7 @@ Source: Structured data via TradingView MCP; fetched [YYYY-MM-DD]
         Fiscal period: 2026-Q1
 ```
 
-SEC filings keep separate EDGAR hyperlinks. When consensus data comes from MCP, cite `tradingview_get_market_data(..., category='analyst_recommendations')` explicitly instead of a generic terminal label.
+SEC filings keep separate EDGAR hyperlinks. For consensus data, cite the tool that supplied the figures, such as `tradingview_get_forecasts` or `tradingview_get_market_data(..., category='analyst_recommendations')`.
 
 ### Output formatting
 - Default font for Word deliverables: **Times New Roman**.

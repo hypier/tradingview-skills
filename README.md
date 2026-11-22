@@ -7,7 +7,7 @@ A collection of Agent Skills for TradingView data retrieval, quantitative market
 | Skill | Use it for | Data access |
 | --- | --- | --- |
 | `equity-research-analyst` | Initiation reports, earnings notes and previews, catalyst calendars, morning notes, sector reports, model updates, and investment idea generation | Hosted TradingView MCP (`tradingview_*`); public primary sources for narrative and filings |
-| `tradingview-api-integration` | Integrating with, troubleshooting, or querying the TradingView Data API (REST or hosted MCP), including quotes, option chains, ETF holdings, OHLCV, financials, screeners, calendars, metadata, and streaming | Hosted MCP (`tradingview_*`) when connected; otherwise Console REST (`api.tradingviewapi.com`) or RapidAPI |
+| `tradingview-api-integration` | Integrating with or querying the TradingView Data API, including quotes, options, ETFs, OHLCV and historical replay, financial history and forecasts, screeners, calendars, economic observations, and streaming | Hosted MCP (`tradingview_*`) when available for the request, otherwise Console REST (`api.tradingviewapi.com`) or RapidAPI |
 | `tradingview-quantitative` | Retrieving current data through configured TradingView MCP tools, then performing screening, technical, risk, event, or multi-symbol analysis | TradingView MCP tools |
 | `tradingview-openclaw` | Applying reusable TradingView-based analysis workflows and data-interpretation methods in OpenClaw | Uses user-provided or existing data; does not make live API calls |
 
@@ -32,7 +32,9 @@ Restart the agent session after installation. Invoke a skill explicitly, for exa
 
 `tradingview-quantitative` and `equity-research-analyst` require hosted MCP tools named `tradingview_*`. Per-IDE install (Cursor, VS Code, Claude Code, Claude Desktop, Codex, Gemini, Windsurf) lives in each skill's `references/mcp-install.md`, or use the one-click page: https://www.tradingviewapi.com/mcp/. RapidAPI OpenAPI MCP uses different tool names — use `tradingview-api-integration` or mint a JWT via `POST /api/mcp/generate`. `tradingview-openclaw` does not fetch live data. `tradingview-api-integration` prefers those same hosted tools when they are connected, otherwise REST.
 
-Leaderboard `columnset` values are camelCase (`incomeStatement`, `balanceSheet`, `cashFlow`, `technicals`). Screener presets stay snake_case. Calendar `from`/`to` are Unix seconds integers, max 40 days. Sector screens use `tradingview_screen_assets` after discovering sector enums — leaderboard is not a sector filter.
+Leaderboard `columnset` values are camelCase (`incomeStatement`, `balanceSheet`, `cashFlow`, `technicals`). Screener presets stay snake_case. For sector screens, discover the sector values and call `tradingview_screen_assets`. For known tickers, `tradingview_get_symbol_data_batch` retrieves raw columns across asset types.
+
+REST calendars and the general MCP tool `tradingview_get_calendar` take Unix seconds over a window of up to 40 days. The dedicated earnings, dividends, and economic calendar tools accept ISO dates. The [MCP reference](tradingview-api-integration/references/mcp-tools.md) lists the arguments for each.
 
 ### Local Development and Offline Distribution
 
@@ -66,6 +68,8 @@ Replace `tradingview-api-integration` with the desired directory name in either 
 
 ```text
 Use $tradingview-api-integration to retrieve the latest NASDAQ:AAPL quote and 60 daily bars.
+
+Use $tradingview-api-integration to replay the BINANCE:BTCUSDT one-minute candle at 2026-11-19 05:19:30 UTC.
 
 Use $tradingview-quantitative to perform a multi-timeframe trend, RSI, and risk assessment for BINANCE:BTCUSDT.
 

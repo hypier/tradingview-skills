@@ -21,14 +21,14 @@ Workflow-facing index for the `equity-research-analyst` skill. **Live numeric da
 
 ## Use
 
-This file maps research questions to hosted MCP tools and helps interpret returned fields. The MCP tool schema and returned payload are authoritative; this skill does not bundle REST or OpenAPI snapshots.
+This file maps research questions to hosted MCP tools and helps interpret returned fields. In the field paths below, `data` refers to the tool result's `structuredContent`.
 
 ### Parameter discipline
 
 - Match the tool family to the symbol family. Example: news with `market='crypto'` should use crypto symbols such as `BINANCE:BTCUSDT`, not stock tickers.
 - For `tradingview_search_market`, set `filter` to the actual asset class (`stock`, `crypto`, `forex`, `futures`, `index`, `funds`, `bond`, `options`).
 - For `tradingview_get_quote`, prefer `session='regular'` and `fields='all'` unless the workflow needs a different session.
-- Calendar `from` / `to` are Unix-seconds **integers**. Never pass empty strings, `"now"`, or date labels.
+- `tradingview_get_calendar` takes Unix-seconds integers in `from` / `to`. The dedicated earnings, dividends and economic calendar tools accept inclusive ISO dates in `date_from` / `date_to`.
 - Leaderboard `columnset` is camelCase (`incomeStatement`, `balanceSheet`, `cashFlow`, `technicals`). Screener `preset_fields` stay snake_case (`income_statement`, `technicals`).
 - Real prices and report charts: `tradingview_get_ohlcv`. Use `tradingview_get_price` only for Heikin-Ashi or Range.
 
@@ -48,7 +48,7 @@ No API key is required when hosted MCP is connected.
 
 - Console: add `https://mcp.tradingviewapi.com/mcp` with `"type": "http"` and sign in. Install: https://www.tradingviewapi.com/mcp/
 - Older clients: `"type": "streamable-http"`.
-- RapidAPI without Console: `POST https://api.tradingviewapi.com/api/mcp/generate` and paste `exampleConfig` (JWT).
+- RapidAPI subscribers can mint a JWT through `POST https://tradingview-data1.p.rapidapi.com/api/mcp/generate` and use the returned `exampleConfig`.
 - Local OpenAPI MCP (`npx -y @ivotoby/openapi-mcp-server`) is the wrong tool set. Use `tradingview-api-integration` instead of this skill.
 
 If `tradingview_*` tools are missing, stop and tell the user to connect MCP. Do not fall back to curl.
@@ -61,15 +61,22 @@ If `tradingview_*` tools are missing, stop and tell the user to connect MCP. Do 
 |---|---|---|
 | Resolve a name to a ticker | `tradingview_search_market` | query, filter=`stock` |
 | Company / financials / consensus | `tradingview_get_market_data` | symbol, category (`all`, `company`, `ipo`, `ttm`, `current`, `overview`, `indicators`, `financials_quarterly`, `financials_annual`, `history_quarterly`, `history_annual`, `dividend`, `analyst_recommendations`, `forecast`, `enterprise_value`, `credit_ratings`, `cash_flow`, `related_bonds`, `related_etfs`) |
+| Selected financial metrics | `tradingview_get_financials` | symbol, metric (e.g. `["pe","roe","revenue"]`), period (default `ttm`). Check `fields` for each metric's source. |
+| Fiscal history with YoY changes | `tradingview_get_financial_history` | symbol, period (`fq` or `fy`), optional inclusive `date_from` / `date_to` by fiscal period end |
+| Consensus, targets and estimates | `tradingview_get_forecasts` | symbol |
 | Live quote | `tradingview_get_quote` / `tradingview_get_quote_batch` | symbol, session=`regular`, fields=`all` |
 | Real OHLCV for charts | `tradingview_get_ohlcv` | symbol, timeframe=`D`, range=252 |
 | Technicals | `tradingview_get_ta` | symbol, include_indicators=`true` for RSI/MACD/MAs |
 | Earnings / dividend / IPO / macro calendar | `tradingview_get_calendar` | type, from, to (Unix seconds integers, span ≤ 40 days), market |
+| Latest/next reported events for a coverage list | `tradingview_get_earnings_calendar` / `tradingview_get_dividends_calendar` | symbols (up to 50), optional date_from and date_to |
+| Filtered macro releases | `tradingview_get_economic_calendar` | countries, currencies, category, min_importance, date_from and date_to |
 | News | `tradingview_get_news` / `tradingview_get_news_detail` | market, market_country, lang, symbol |
 | Ranked lists (gainers, high dividend) | `tradingview_get_leaderboard` | asset_type=`stocks`, tab, market_code, columnset |
 | Sector / factor screens | `tradingview_get_screener_filter_options` then `tradingview_screen_assets` | asset_type=`stock`, market, filters, preset_fields |
+| Compare exact fields across peers | `tradingview_get_screener_columns` then `tradingview_get_symbol_data_batch` | Discover columns with market=`stock` and search. Batch takes symbols (1–50) and columns (1–100). |
 | Community ideas | `tradingview_get_ideas_hot` / `tradingview_get_ideas_by_symbol` / `tradingview_get_minds` | lang=`en` |
-| Macro series | `tradingview_get_world_economy_indicators` | indicator slug, region |
+| Macro rankings by country | `tradingview_get_world_economy_indicators` | indicator slug, region |
+| Macro observation history | `tradingview_get_economic_symbols` then `tradingview_get_economic_data` | Discover verified tickers with country and search. Fetch by symbol and optional inclusive date_from / date_to. |
 | Parameter dictionaries | `tradingview_get_metadata` | type=`markets` / `tabs` / `columnsets` / `languages` / `exchanges` / `screener_filters` |
 
 Call `tradingview_get_metadata` before a leaderboard when you are unsure of `market_code`, `tab`, or `columnset`. Common US defaults: `market_code='america'`, `market_country='US'`, `lang='en'`.
@@ -87,11 +94,11 @@ All `{symbol}` parameters use `EXCHANGE:TICKER` format:
 - Forex: `FX:EURUSD`
 - Futures: `CME_MINI:ES1!`
 
-If the ticker is ambiguous, resolve it first via `tradingview_search_market(query, filter='stock')`.
+If the ticker is ambiguous, use `tradingview_search_market` and check the returned exchange and instrument type.
 
 Pick the `filter` that matches the asset class you are researching:
 
-- Equities / ETFs for this skill's default workflows: `filter='stock'`
+- Equities: `filter='stock'`. ETFs: `filter='funds'`.
 - Crypto pairs: `filter='crypto'`
 - FX pairs: `filter='forex'`
 - Futures: `filter='futures'`
@@ -128,7 +135,7 @@ tradingview_get_market_data(symbol='NASDAQ:AAPL', category='all')
 - Do not rely on `data.company.ticker` or `data.company.exchange` as the canonical listing fields; they may be null or may show a quote venue such as `Cboe One`.
 - Treat `data.current.fiscal_period_current` as a provider-side structured label. If it conflicts with the company's own IR / SEC quarter naming, use the latest primary-source quarter label in narrative output and keep the API label only as a structured-data citation detail.
 
-Returns 5 blocks that populate the following report fields:
+Selected fields from the classified response:
 
 | Report field | JSON path |
 |---|---|
@@ -142,13 +149,13 @@ Returns 5 blocks that populate the following report fields:
 | Beta (1y / 3y / 5y) | `data.indicators.beta_1_year`, `beta_3_year`, `beta_5_year` |
 | Latest earnings date | `data.indicators.earnings_release_date` (Unix seconds) |
 | Next earnings date | `data.indicators.earnings_release_next_date` |
-| **Past 8 earnings-release timestamps** | `data.indicators.earnings_release_date_h[]` |
+| Reported earnings-release timestamps | `data.indicators.earnings_release_date_h[]` |
 | TTM revenue | `data.ttm.total_revenue_ttm` |
-| **Past 8 quarters TTM revenue (for charts)** | `data.ttm.total_revenue_ttm_h[]` |
+| Rolling TTM revenue history | `data.ttm.total_revenue_ttm_h[]` |
 | TTM net income | `data.ttm.net_income_ttm` |
-| **Past 8 quarters net income** | `data.ttm.net_income_ttm_h[]` |
+| Rolling TTM net income history | `data.ttm.net_income_ttm_h[]` |
 | TTM EBITDA | `data.ttm.ebitda_ttm` |
-| **Past 8 quarters EBITDA** | `data.ttm.ebitda_ttm_h[]` |
+| Rolling TTM EBITDA history | `data.ttm.ebitda_ttm_h[]` |
 | TTM gross profit | `data.ttm.gross_profit_ttm`, `gross_profit_ttm_h[]` |
 | TTM free cash flow | `data.ttm.free_cash_flow_ttm`, `free_cash_flow_ttm_h[]` |
 | TTM diluted EPS | `data.ttm.earnings_per_share_diluted_ttm`, `earnings_per_share_diluted_ttm_h[]` |
@@ -169,16 +176,17 @@ Returns 5 blocks that populate the following report fields:
 | Current-quarter EPS actual | `data.financials_quarterly.earnings_per_share_fq` |
 | **Next-quarter EPS consensus** ⭐ | `data.financials_quarterly.earnings_per_share_forecast_next_fq` |
 
-**Key insight**: The 8-element `*_ttm_h[]` arrays are the direct data source for earnings-analysis-required charts like "quarterly revenue progression", "quarterly EPS progression", and "quarterly margin trends".
+For a quarterly revenue, EPS or margin chart, call `tradingview_get_financial_history(symbol='NASDAQ:AAPL', period='fq')`. Read each fiscal period's `revenue`, `eps`, `gross_profit` and `operating_income` from `structuredContent.data[]`. Compute period margins using revenue from the same row. The `*_ttm_h[]` fields above describe rolling twelve-month values.
 
 ### Beat / miss analysis
 
 ```
-tradingview_get_market_data(symbol='NASDAQ:AAPL', category='analyst_recommendations')
-tradingview_get_market_data(symbol='NASDAQ:AAPL', category='financials_quarterly')
+tradingview_get_forecasts(symbol='NASDAQ:AAPL')
 ```
 
-The analyst payload is a single object under `data.analyst_recommendations`, not an array.
+For the reported quarter, compare `eps.actual_fq` with `eps.forecast_fq`, and `revenue.actual_fq` with `revenue.forecast_fq`. Reserve `next_fq` for previews. If a matched actual or estimate is null, leave the surprise unavailable.
+
+For raw analyst ratings and target-price fields, call `tradingview_get_market_data(symbol='NASDAQ:AAPL', category='analyst_recommendations')` and read `data.analyst_recommendations`.
 
 | Needed field | JSON path |
 |---|---|
@@ -237,7 +245,7 @@ tradingview_get_market_data(symbol='NASDAQ:AAPL', category='dividend')
 
 **Task 4 — Chart Generation:**
 
-Use `tradingview_get_ohlcv` plus the `*_h[]` arrays from `tradingview_get_market_data`. No external price vendor is needed.
+Use `tradingview_get_ohlcv` for historical prices and `tradingview_get_financial_history` for quarterly or annual reported series. Use `*_ttm_h[]` arrays from `tradingview_get_market_data` for charts explicitly labeled trailing twelve months.
 
 **Sections still requiring Web Search (~10%):**
 
@@ -251,7 +259,7 @@ Use `tradingview_get_ohlcv` plus the `*_h[]` arrays from `tradingview_get_market
 
 ## Scenario C: Catalyst Calendar (`catalyst-calendar`)
 
-`from` and `to` are required Unix-seconds integers. Compute them; never leave them blank and never pass `"now"`. A single window must be ≤ 40 days.
+For market-wide calendars, `from` and `to` are required Unix-seconds integers. A single window must be ≤ 40 days.
 
 ```
 from = Math.floor(Date.now() / 1000)
@@ -265,7 +273,7 @@ tradingview_get_calendar(type='economic', from=from, to=to, market='america')
 
 Use `market='america,china'` for economic events only when the user asked for China / A-share macro. English/US prompts stay `america`.
 
-For a single name's next print, prefer `tradingview_get_market_data(symbol, category='indicators')` and read `earnings_release_next_date`.
+For the next print or ex-dividend dates of a coverage list, pass `symbols=['NASDAQ:AAPL','NASDAQ:MSFT']` to `tradingview_get_earnings_calendar` or `tradingview_get_dividends_calendar`. These tools filter the latest and next known events. Distinguish `missing` symbols and `unavailable` dates from a valid window with no matching events.
 
 ---
 
@@ -371,7 +379,8 @@ tradingview_get_world_economy_indicators(indicator='full-year-gdp-growth', regio
 ```
 tradingview_get_market_data(symbol='NASDAQ:AAPL', category='all')
 tradingview_get_market_data(symbol='NASDAQ:AAPL', category='financials_quarterly')
-tradingview_get_market_data(symbol='NASDAQ:AAPL', category='analyst_recommendations')
+tradingview_get_financial_history(symbol='NASDAQ:AAPL', period='fq', date_from='2024-01-01')
+tradingview_get_forecasts(symbol='NASDAQ:AAPL')
 tradingview_get_quote(symbol='NASDAQ:AAPL', session='regular', fields='all')
 tradingview_get_market_data(symbol='NASDAQ:AAPL', category='enterprise_value')
 ```
@@ -403,7 +412,7 @@ If the user supplies only a company name (e.g. "Apple"), resolve it to `EXCHANGE
 
 ```
 tradingview_search_market(query='Apple', filter='stock')
-# Returns: { data: { markets: [ { id: "NASDAQ:AAPL", symbol: "AAPL", description: "Apple Inc.", ... } ] } }
+# Read result.structuredContent.markets[0].id for the resolved ticker.
 ```
 
 ---
@@ -418,7 +427,7 @@ Source: Structured data via TradingView MCP; fetched [YYYY-MM-DD]
         Fiscal Period: data.current.fiscal_period_current = "2026-Q1"
 ```
 
-SEC filings (10-Q / 10-K) must still be cited separately with EDGAR hyperlinks. When consensus data comes from MCP, cite `category='analyst_recommendations'` explicitly instead of a generic terminal label.
+SEC filings (10-Q / 10-K) must still be cited separately with EDGAR hyperlinks. When using MCP consensus figures, cite the call that supplied them, including the symbol and any category selected.
 
 ---
 

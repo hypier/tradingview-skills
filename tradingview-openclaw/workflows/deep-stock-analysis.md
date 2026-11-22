@@ -34,12 +34,12 @@ Extract key data:
 Call in parallel to get data for different periods:
 
 ```
-tradingview_get_price(symbol, timeframe='D', range=120)   # Daily - medium-term trend
-tradingview_get_price(symbol, timeframe='W', range=52)    # Weekly - medium to long-term
-tradingview_get_price(symbol, timeframe='60', range=100)  # 60-minute - short-term details
+tradingview_get_ohlcv(symbol, timeframe='D', range=120)   # Daily - medium-term trend
+tradingview_get_ohlcv(symbol, timeframe='W', range=52)    # Weekly - medium to long-term
+tradingview_get_ohlcv(symbol, timeframe='60', range=100)  # 60-minute - short-term details
 ```
 
-Optional: `type='HeikinAshi'` to get Heikin Ashi candles for clearer trend visualization.
+For a separate smoothed trend chart, use `tradingview_get_price` with `type="HeikinAshi"`.
 
 ### Step 4: Get Detailed Technical Analysis
 
@@ -79,7 +79,7 @@ For important news, analyze full content details for deeper context.
 - Corporate actions
 - Industry events
 
-Check for upcoming events that may impact stock price.
+Use `tradingview_get_earnings_calendar` or `tradingview_get_dividends_calendar` with `symbols=[symbol]` and inclusive `date_from` / `date_to` for the company’s known dates.
 
 ### Step 7: Generate Comprehensive Report
 
@@ -126,7 +126,7 @@ Output structure:
 **Execution**:
 1. `search_market(query="普元信息", filter="stock")` → SSE:688118
 2. `get_quote(symbol="SSE:688118")` → Real-time quote
-3. `get_price` × 3 timeframes → Chart data
+3. `get_ohlcv` × 3 timeframes → Chart data
 4. `get_ta(include_indicators=true)` → Detailed technical indicators
 5. `get_news(symbol="SSE:688118", lang="zh-Hans")` → Related news
 6. Comprehensive scoring, generate report

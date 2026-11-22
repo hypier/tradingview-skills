@@ -5,6 +5,7 @@
 
 ## Table of Contents
 
+- [Page through recent headlines](#page-through-recent-headlines)
 - [Get News List](#get-news-list)
 - [Get Bond News](#get-bond-news)
 - [Get Crypto News](#get-crypto-news)
@@ -15,6 +16,14 @@
 - [Get Index News](#get-index-news)
 - [Get Stock News](#get-stock-news)
 - [Get News Details](#get-news-details)
+
+## Page through recent headlines
+
+```bash
+python3 scripts/tv_api.py GET '/api/news?symbol=NASDAQ:AAPL&paginate=true&limit=20&offset=0'
+```
+
+Read `data.items` and use the returned `data.next_offset` for the next request while `data.has_more` is true. Pagination covers the most recent 200 articles.
 
 ## Get News List
 

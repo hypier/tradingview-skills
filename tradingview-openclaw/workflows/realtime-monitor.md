@@ -80,9 +80,9 @@ Output formatted quote report, including:
 
 ---
 
-**User**: "Check BTCUSDT pre-market quote"
+**User**: "Check Apple’s pre-market quote"
 
 **Execution**:
-1. Call `tradingview_get_quote`, symbol="BINANCE:BTCUSDT", session="extended"
+1. Call `tradingview_get_quote`, symbol="NASDAQ:AAPL", session="premarket"
 2. Return pre-market trading data (if applicable)
 3. Compare with regular session price changes

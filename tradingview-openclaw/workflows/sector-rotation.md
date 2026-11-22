@@ -15,7 +15,7 @@ tradingview_get_metadata(type='markets')   # Confirm market_code
 tradingview_get_metadata(type='tabs', asset_type='stocks')  # View all category tabs
 ```
 
-### Step 2: Get Sector Performance Rankings (performance columnset)
+### Step 2: Get stock rankings for the market
 
 ```
 # Gainers - performance data (1W/1M/3M/6M/1Y returns)
@@ -45,7 +45,7 @@ tradingview_get_leaderboard(
 
 ### Step 3: Sector Classification Analysis
 
-Classify gainer stocks by industry/sector, calculate:
+Join the ranked tickers to their sector classifications by symbol. For a shortlist of up to 50 stocks, `tradingview_get_symbol_data_batch(symbols=tickers, columns=['sector','Perf.1W','Perf.1M','Perf.3M'])` provides comparable fields. Use these rows to calculate:
 - Percentage of each sector in gainers
 - Average gains of each sector (1W/1M/3M dimensions)
 - Sector leader identification
@@ -113,8 +113,8 @@ Confirm if sector leader technicals support continued sector trend.
 Can also use index and ETF data for sector analysis:
 
 ```
-# Industry index comparison
-tradingview_get_leaderboard(asset_type='indices', tab='all', columnset='performance')
+# S&P sector index comparison
+tradingview_get_leaderboard(asset_type='indices', tab='snp', columnset='performance')
 
 # ETF sector comparison
 tradingview_get_leaderboard(asset_type='etfs', tab='sector-etfs', columnset='performance')

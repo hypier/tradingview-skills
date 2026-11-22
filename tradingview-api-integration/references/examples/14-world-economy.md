@@ -3,6 +3,17 @@
 - Source: `openapi.json`
 - Live Requests: `disabled`
 
+## Discover a country's series and read its observations
+
+Use a Console API key to search the symbol directory. With `country=US`, each entry in `data.data` includes a verified `symbol`.
+
+```bash
+python3 scripts/tv_api.py GET '/api/metadata/world-economy/indicators?view=symbols&country=US&search=inflation'
+python3 scripts/tv_api.py GET '/api/price/ohlcv/ECONOMICS:USIRYY?format=observations&from=1735689600&to=1767225599'
+```
+
+The second request selects the 2025 calendar year in UTC. Read chronological `{date,value}` records from `data.data` and label them using `data.unit` and `data.frequency`. Observation dates can be sparse.
+
 ## Get World Economy Indicator Rankings
 
 `GET /api/world-economy/indicators/{indicator}`

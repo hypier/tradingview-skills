@@ -5,6 +5,8 @@
 
 ## Table of Contents
 
+- [Financial snapshots, fiscal history and forecasts](#financial-snapshots-fiscal-history-and-forecasts)
+- [Overview and related assets](#overview-and-related-assets)
 - [Get All Market Data](#get-all-market-data)
 - [Get Company Profile](#get-company-profile)
 - [Get IPO Information](#get-ipo-information)
@@ -20,6 +22,26 @@
 - [Get Enterprise Value Metrics](#get-enterprise-value-metrics)
 - [Get Credit Ratings](#get-credit-ratings)
 - [Get Cash Flow Analysis](#get-cash-flow-analysis)
+
+## Financial snapshots, fiscal history and forecasts
+
+```bash
+python3 scripts/tv_api.py GET '/api/market-data/NASDAQ:AAPL?view=financials&metric=pe,roe,revenue&period=ttm'
+python3 scripts/tv_api.py GET '/api/market-data/NASDAQ:AAPL/history-quarterly?format=rows&date_from=2025-01-01&date_to=2025-12-31'
+python3 scripts/tv_api.py GET '/api/market-data/NASDAQ:AAPL/forecast?format=normalized'
+```
+
+Read snapshot values from `data.metrics` and column mappings from `data.fields`. Fiscal period-end dates select rows in `data.history_quarterly.data`. Use `history-annual` for annual rows in `data.history_annual.data`. In `data.forecast`, read `recommendation.distribution` for rating counts and `price_targets.upside_pct` for consensus upside. `currency` identifies the price currency, and `fundamental_currency` identifies the reporting currency used for estimates.
+
+## Overview and related assets
+
+```bash
+python3 scripts/tv_api.py GET '/api/market-data/NASDAQ:AAPL/overview'
+python3 scripts/tv_api.py GET '/api/market-data/NASDAQ:AAPL/related/bonds?lang=en&start=0&count=10'
+python3 scripts/tv_api.py GET '/api/market-data/NASDAQ:AAPL/related/etfs?lang=en&start=0&count=10'
+```
+
+Read the overview from `data.overview`. Both related-asset calls return `data.items` and `data.totalCount`. Use `/api/etf/{symbol}` when you need a particular fund's holdings.
 
 ## Get All Market Data
 

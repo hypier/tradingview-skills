@@ -18,6 +18,8 @@ This directory contains real API request/response examples from the TradingView 
 
 ## Usage
 
+These captures show the request and response at the time of collection. The Price capture uses the chart-style endpoint, whose ordinary default is Heikin-Ashi. Use Japanese OHLCV for returns and risk calculations. See the [REST reference](../api-documentation.md) for current parameters.
+
 These examples demonstrate:
 - Request format (curl commands with headers and parameters)
 - Response structure (JSON format)

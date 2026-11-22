@@ -784,7 +784,7 @@ OpenAPI example / fallback
 
 ```bash
 curl --request GET \
-	--url 'https://api.tradingviewapi.com/api/leaderboard/corporate-bonds?tab=highest-yield&start=0&count=5&lang=en' \
+	--url 'https://api.tradingviewapi.com/api/leaderboard/corporate-bonds?tab=highest_yield&start=0&count=5&lang=en' \
 	--header 'Authorization: Bearer YOUR_API_KEY'
 ```
 
