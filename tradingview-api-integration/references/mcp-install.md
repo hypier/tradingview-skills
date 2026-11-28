@@ -2,7 +2,7 @@
 
 Public one-click page: https://www.tradingviewapi.com/mcp/
 
-Hosted URL: `https://mcp.tradingviewapi.com/mcp` (`"type": "http"`). After install, sign in with Console in the browser. Do **not** put a Console or RapidAPI key on that URL.
+Add `https://mcp.tradingviewapi.com/mcp` as a remote HTTP server, then approve access in Console when the MCP client opens the browser. The client discovers Console OAuth and handles credential storage and refresh. If you already use a manual JWT, replace that configuration with the URL and transport shown for your client, then reconnect and sign in.
 
 Plans: **Basic** (testing), **Ultra** / **Mega** (production). **Pro does not include MCP.** Account: https://console.tvapis.com/start.
 
@@ -75,7 +75,7 @@ codex mcp add tradingview --url https://mcp.tradingviewapi.com/mcp
 codex mcp login tradingview
 ```
 
-The second command opens Console in the browser.
+Complete the Console OAuth prompt when it appears. Run `codex mcp login tradingview` if setup did not prompt for sign-in or the connection needs reauthorization.
 
 ## Gemini CLI
 

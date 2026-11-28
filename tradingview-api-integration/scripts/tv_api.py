@@ -9,12 +9,15 @@ Alternate backend (RapidAPI):
   https://tradingview-data1.p.rapidapi.com
   x-rapidapi-host + x-rapidapi-key
 
-Key resolution order:
+Key resolution order when no backend is selected:
   1. --key CLI argument
   2. TRADINGVIEW_API_KEY environment variable
   3. RAPIDAPI_KEY environment variable (legacy RapidAPI)
   4. .api-key file in the skill root directory
   5. .rapidapi-key file in the skill root directory (legacy)
+
+With a selected backend, --key still takes priority. Console uses
+TRADINGVIEW_API_KEY or .api-key. RapidAPI uses RAPIDAPI_KEY or .rapidapi-key.
 
 Save the key for future calls (only after explicit user consent):
     python3 tv_api.py --save-key 'YOUR_KEY'
@@ -44,22 +47,24 @@ KEY_FILE = os.path.join(SKILL_ROOT, ".api-key")
 LEGACY_KEY_FILE = os.path.join(SKILL_ROOT, ".rapidapi-key")
 
 
-def load_key(cli_key):
-    """Return (key, source) or (None, None). source is used to infer backend."""
+def load_key(cli_key, backend):
+    """Return (key, source) or (None, None), restricted to the selected backend."""
     if cli_key and cli_key.strip():
         return cli_key.strip(), "cli"
-    env_key = os.environ.get("TRADINGVIEW_API_KEY", "").strip()
-    if env_key:
-        return env_key, "tradingview"
-    rapid_key = os.environ.get("RAPIDAPI_KEY", "").strip()
-    if rapid_key:
-        return rapid_key, "rapidapi"
-    if os.path.isfile(KEY_FILE):
+    if backend != "rapid":
+        env_key = os.environ.get("TRADINGVIEW_API_KEY", "").strip()
+        if env_key:
+            return env_key, "tradingview"
+    if backend != "console":
+        rapid_key = os.environ.get("RAPIDAPI_KEY", "").strip()
+        if rapid_key:
+            return rapid_key, "rapidapi"
+    if backend != "rapid" and os.path.isfile(KEY_FILE):
         with open(KEY_FILE) as f:
             key = f.read().strip()
             if key:
                 return key, "file"
-    if os.path.isfile(LEGACY_KEY_FILE):
+    if backend != "console" and os.path.isfile(LEGACY_KEY_FILE):
         with open(LEGACY_KEY_FILE) as f:
             key = f.read().strip()
             if key:
@@ -78,31 +83,25 @@ def save_key(key):
     print(f"Key saved to {KEY_FILE}")
 
 
-def resolve_backend(explicit, key_source):
+def resolve_backend(explicit):
     env_backend = os.environ.get("TRADINGVIEW_API_BACKEND", "").strip().lower()
     env_base = (
         os.environ.get("TRADINGVIEW_API_BASE", "").strip()
         or os.environ.get("TV_API_BASE", "").strip()
     )
+    is_rapid_base = "rapidapi.com" in env_base.lower()
     if explicit:
         backend = explicit
     elif env_backend in ("console", "rapid", "rapidapi"):
         backend = "rapid" if env_backend in ("rapid", "rapidapi") else "console"
     elif env_base:
-        backend = "rapid" if "rapidapi.com" in env_base.lower() else "console"
-    elif key_source in ("rapidapi", "rapidapi-file"):
-        backend = "rapid"
+        backend = "rapid" if is_rapid_base else "console"
     else:
-        backend = "console"
+        return None, None
 
-    if env_base:
-        base_url = env_base.rstrip("/")
-        if backend == "rapid" and "rapidapi.com" not in base_url.lower():
-            base_url = RAPIDAPI_BASE
-        elif backend == "console" and "rapidapi.com" in base_url.lower():
-            base_url = CONSOLE_BASE
-        return backend, base_url
-    return backend, RAPIDAPI_BASE if backend == "rapid" else CONSOLE_BASE
+    if is_rapid_base != (backend == "rapid"):
+        return backend, None
+    return backend, env_base.rstrip("/")
 
 
 def apply_auth(req, backend, key):
@@ -140,18 +139,26 @@ def main():
     if not args.method or not args.path:
         parser.error("method and path are required (unless using --save-key)")
 
-    key, key_source = load_key(args.key)
+    explicit = "rapid" if args.rapid else args.backend
+    backend, base_url = resolve_backend(explicit)
+    key, key_source = load_key(args.key, backend)
     if not key:
+        if backend == "rapid":
+            hint = "Provide it via --key, RAPIDAPI_KEY, or .rapidapi-key."
+        elif backend == "console":
+            hint = "Provide it via --key, TRADINGVIEW_API_KEY, or .api-key."
+        else:
+            hint = "Provide it via --key, TRADINGVIEW_API_KEY, RAPIDAPI_KEY, .api-key, or .rapidapi-key."
         print(
-            "ERROR: no API key found.\n"
-            "Provide it via --key, TRADINGVIEW_API_KEY, RAPIDAPI_KEY, or save it once with:\n"
-            "  python3 tv_api.py --save-key 'YOUR_KEY'",
+            f"ERROR: no API key found.\n{hint}",
             file=sys.stderr,
         )
         sys.exit(2)
 
-    explicit = "rapid" if args.rapid else args.backend
-    backend, base_url = resolve_backend(explicit, key_source)
+    if not backend:
+        backend = "rapid" if key_source in ("rapidapi", "rapidapi-file") else "console"
+    if not base_url:
+        base_url = RAPIDAPI_BASE if backend == "rapid" else CONSOLE_BASE
 
     url = base_url + (args.path if args.path.startswith("/") else "/" + args.path)
     data = args.body.encode() if args.body else None

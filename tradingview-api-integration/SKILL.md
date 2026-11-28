@@ -1,37 +1,21 @@
 ---
 name: tradingview-api-integration
-description: Use when integrating with, troubleshooting, or querying the TradingView Data API on api.tradingviewapi.com (Console) or RapidAPI. Covers quotes, OHLCV, extended-hours candles and historical replay, option chains, ETF holdings and AUM, financial history and forecasts, screeners, economic observations, calendars, metadata, streaming, and hosted MCP tools. Also use for endpoint selection, parameter validation, or installing hosted TradingView MCP in Cursor, VS Code, Claude Code, Claude Desktop, Codex, Gemini CLI, or Windsurf.
+description: Use when integrating with, troubleshooting, or querying the TradingView Data API through hosted MCP, the tvapi CLI, Console REST, or RapidAPI. Covers quotes, OHLCV, extended-hours candles and historical replay, options, ETFs, financial history and forecasts, screeners, economic observations, calendars, metadata, and streaming. Also use for endpoint selection, parameter validation, or setting up hosted MCP with Console OAuth in Cursor, VS Code, Claude Code, Claude Desktop, Codex, Gemini CLI, or Windsurf.
 ---
 
 # TradingView API Integration
 
 Help developers integrate the TradingView Data API and answer data questions by calling it live.
 
-Two access methods, same data:
+## Choose how to call the API
 
-1. **Hosted MCP** (`tradingview_*` tools) — prefer this when those tools are already connected.
-2. **REST** — Console `https://api.tradingviewapi.com` or RapidAPI. Use `scripts/tv_api.py`.
+Honor an explicitly requested transport or backend. Otherwise:
 
-**Recommended REST (Console)**
+1. Call the matching hosted `tradingview_*` tool when it is connected and supports the request. Tool names and arguments are in [mcp-tools.md](references/mcp-tools.md).
+2. Use authenticated `tvapi` for supported Console REST requests when no matching MCP tool is available or the request needs REST parameters.
+3. Use `scripts/tv_api.py` for RapidAPI or an existing Console API-key setup when the CLI is unavailable or unauthenticated. Use the direct API examples for streaming, manual token minting, and public paths outside `/api/` such as `/logo`.
 
-- Base URL: `https://api.tradingviewapi.com`
-- Auth: `Authorization: Bearer <KEY>`
-- Get a key at https://console.tvapis.com/start
-- The official CLI also supports browser OAuth via `tvapi login`. Its `market:read` access token is for supported REST data operations. Use a Console API key for streaming or MCP token generation.
-
-On Console, HTTP 402 with `code: "monthly_quota_exhausted"` means the account has used its quota for the billing period. An OAuth login and an API key on the same account share that quota. HTTP 429 with `code: "rate_limit_exceeded"` is a short-term limit. Honor the `Retry-After` header when present.
-
-**Alternate REST (RapidAPI)**
-
-- Base URL: `https://tradingview-data1.p.rapidapi.com`
-- Auth: `x-rapidapi-host: tradingview-data1.p.rapidapi.com` and `x-rapidapi-key: <KEY>`
-- Console and RapidAPI keys are billed separately. Paths after the host are the same.
-
-Prefer Console for new integrations and generated examples. Use RapidAPI only when the user already has a RapidAPI subscription or asks for it.
-
-## Choose MCP vs REST
-
-If hosted tools named `tradingview_*` are available in this session, call those tools directly. Do not mint a JWT and do not use `scripts/tv_api.py` unless MCP cannot express the request.
+Prefer Console for new REST integrations. Use RapidAPI when requested or when RapidAPI is the user's configured REST access. Console and RapidAPI have separate billing. Console OAuth and API keys share the account's REST quota. Report HTTP 402 (`monthly_quota_exhausted`) and honor `Retry-After` on HTTP 429 (`rate_limit_exceeded`). Do not switch backends after a quota or permission error.
 
 Use REST for candle `replay`, `currency`, `backadjustment`, and `strictTo`. Both transports support `session=extended` on intraday candles where available. MCP OHLCV accepts up to 5,000 bars and optional `summary`. MCP chart-style Price accepts up to 500 bars.
 
@@ -39,55 +23,59 @@ To reconstruct what a strategy could see mid-candle, pass `replay` in Unix secon
 
 Other REST-only operations include `GET /api/symbols`, logo, streaming tokens, SSE, WebSocket, health, news `sector` filters, search `hl` / `exchange` / `enable_grouping`, and related-asset `start` / `count`.
 
-When the user asks how to **install or configure MCP**, or `tradingview_*` tools are missing, read **[references/mcp-install.md](references/mcp-install.md)** and give **only the section for their IDE** (Cursor, VS Code, Claude Code, Claude Desktop, Codex, Gemini, Windsurf). If the client is unknown, ask. Do not dump every block. JWT / RapidAPI local details: **[references/examples/10-mcp.md](references/examples/10-mcp.md)**. Tool names: **[references/mcp-tools.md](references/mcp-tools.md)**.
+## Hosted MCP with Console OAuth
 
-- Hosted URL: `https://mcp.tradingviewapi.com/mcp` with `"type": "http"`. Sign in with Console. Do not put an API key on that URL.
-- Plans: Basic (testing), Ultra / Mega (production). **Pro does not include MCP**.
-- One-click page: https://www.tradingviewapi.com/mcp/
+Add `https://mcp.tradingviewapi.com/mcp` as a remote HTTP server and complete Console authorization in the browser. The MCP client handles tokens and refresh. The configuration needs only the server URL and the client's transport setting. Basic supports testing. Ultra and Mega include MCP for production. Pro is REST-only.
 
-## API key workflow (REST only)
+For setup requests, give only the section for the user's client in [mcp-install.md](references/mcp-install.md). Use the [JWT or local RapidAPI MCP instructions](references/examples/10-mcp.md) for clients that need a manual fallback.
 
-`scripts/tv_api.py` defaults to Console. It resolves the key in this order:
+## Console REST with tvapi
+
+`tvapi` sends REST requests to `https://api.tradingviewapi.com`. Use `tvapi status` to check the installed CLI's local credential state. For local setup, use Node.js 22 or newer, install the CLI, and have the user authorize it in Console:
+
+```bash
+npm install -g @tradingviewapi/cli
+tvapi login
+tvapi status
+```
+
+A data request verifies online access. For CI or SSH, set `TRADINGVIEW_API_KEY` in the environment or secret store. It takes precedence over a saved CLI login. CLI OAuth grants `market:read` for supported Console REST operations. Use the MCP client's own sign-in for hosted MCP.
+
+Prefer the dedicated commands in `tvapi` 0.2.0 or later. Use `tvapi <command> --help` to check its flags. For older installations or when copying a REST path from the endpoint catalog, use `tvapi request METHOD '/api/…'` with the same query string and `--body`. CLI stdout contains the REST JSON, including API error and partial-failure responses. Check the exit code and read stderr for diagnostics.
+
+```bash
+tvapi search Apple --filter stock
+tvapi quote NASDAQ:AAPL
+tvapi candles NASDAQ:AAPL --timeframe 5 --session extended --range 100 --summary true
+tvapi candles BINANCE:BTCUSDT --timeframe 1 --replay 1795065570 --range 3
+tvapi screener scan --body '{"symbols":["NASDAQ:AAPL","BINANCE:BTCUSDT"],"fields":["close","RSI|60"]}'
+```
+
+[CLI guide](https://www.tradingviewapi.com/cli/)
+
+## API-key REST with Python
+
+`scripts/tv_api.py` uses only the Python standard library. Select RapidAPI with `--rapid` and `RAPIDAPI_KEY` or the skill's `.rapidapi-key` file:
+
+```bash
+python3 scripts/tv_api.py --rapid GET '/api/quote/NASDAQ:AAPL'
+```
+
+Use `--backend console` with `TRADINGVIEW_API_KEY` or `.api-key` for an existing Console setup. An explicit `--key` overrides credential lookup for the selected backend. With no backend or base URL override, the helper resolves the key in this order and infers the backend from the source:
 
 1. `--key` CLI argument
 2. `TRADINGVIEW_API_KEY` environment variable
-3. `RAPIDAPI_KEY` environment variable (legacy RapidAPI)
+3. `RAPIDAPI_KEY` environment variable
 4. `.api-key` file in this skill's root directory
-5. `.rapidapi-key` file in this skill's root directory (legacy)
+5. `.rapidapi-key` file in this skill's root directory
 
-If the only available key came from `RAPIDAPI_KEY` or `.rapidapi-key`, the script uses the RapidAPI host automatically. `--backend console|rapid` or `--rapid` overrides that.
-
-If none is available, ask the user for a Console API key.
-
-When the user provides a key, ask whether to save it for future sessions. **Only after explicit consent**, save it:
+With no configured credential, offer Console OAuth for supported market-data requests. For explicit RapidAPI or an operation that requires an API key, have the user configure the matching key. Save a Console key to `.api-key` only with explicit consent:
 
 ```bash
 python3 scripts/tv_api.py --save-key 'THE_KEY'
 ```
 
-This writes `.api-key` (chmod 600) to the skill root so future calls need no key prompt.
-
-## Making live REST requests
-
-Use `scripts/tv_api.py` (stdlib only, handles key resolution and JSON pretty-printing):
-
-```bash
-python3 scripts/tv_api.py GET '/api/quote/NASDAQ:AAPL'
-python3 scripts/tv_api.py GET '/api/options/NASDAQ:AAPL?expiration=2026-12-18'
-python3 scripts/tv_api.py GET '/api/etf/AMEX:SPY?limit=20'
-python3 scripts/tv_api.py GET '/api/price/ohlcv/NASDAQ:AAPL?timeframe=5&session=extended&range=100&summary=true'
-python3 scripts/tv_api.py GET '/api/price/ohlcv/BINANCE:BTCUSDT?timeframe=1&replay=1795065570&range=3'
-python3 scripts/tv_api.py POST '/api/screener/scan' --body '{"symbols":["NASDAQ:AAPL","BINANCE:BTCUSDT"],"fields":["close","RSI|60"]}'
-python3 scripts/tv_api.py POST '/api/screener/scan' --body '{"market":"america","range":[0,20],"filters":{"market_cap_basic":{"operation":"greater_or_equal","value":1e10}}}'
-python3 scripts/tv_api.py --rapid GET '/api/quote/NASDAQ:AAPL'
-```
-
-Equivalent Console curl:
-
-```bash
-curl --location 'https://api.tradingviewapi.com/api/quote/NASDAQ:AAPL' \
-  --header 'Authorization: Bearer YOUR_API_KEY'
-```
+This writes `.api-key` with mode 0600.
 
 ## Choosing the right endpoint
 
@@ -117,7 +105,7 @@ Map the user's need to an endpoint family. MCP names in parentheses.
 | Historical economic observations | Discover tickers with `GET /api/metadata/world-economy/indicators?view=symbols&country=US`, then query `GET /api/price/ohlcv/{symbol}?format=observations` (`tradingview_get_economic_symbols`, `tradingview_get_economic_data`) | `14-world-economy.md` |
 | Symbol logo image | `GET /logo?url={logoid}` (public, no key; REST only) | `09-logo.md` |
 | Live streaming updates | `POST /api/token/generate` → SSE/WS on `ws.tradingviewapi.com` (REST only) | `15-token.md`, `11-websocket.md` |
-| MCP for Cursor / VS Code / Claude / Codex / Gemini / Windsurf | Hosted `https://mcp.tradingviewapi.com/mcp` + Console OAuth. Per-IDE install in `mcp-install.md`. JWT via `POST /api/mcp/generate` | `mcp-install.md`, `10-mcp.md` |
+| MCP for Cursor / VS Code / Claude / Codex / Gemini / Windsurf | Hosted `https://mcp.tradingviewapi.com/mcp` with Console OAuth | `mcp-install.md` |
 | Valid parameter values | `GET /api/metadata/...` (`tradingview_get_metadata`) | `07-metadata.md` |
 
 Full parameter tables, enums, and request/response shapes: **[references/endpoint-catalog.md](references/endpoint-catalog.md)**.
@@ -141,7 +129,7 @@ Captured request/response examples live in `references/examples/` (file names li
 
 ## Parameters that come from metadata
 
-The following public metadata endpoints list accepted parameter values. For the economic ticker directory (`view=symbols`), use a Console API key or RapidAPI credentials. The CLI's `market:read` OAuth scope excludes this view.
+The following public metadata endpoints list accepted parameter values. The economic ticker directory (`view=symbols`) requires authentication. A Console API key or RapidAPI credential can access this view. CLI OAuth access depends on the deployed REST scope.
 
 - `market_code` / calendar `market` / screener `market` → `GET /api/metadata/markets`
 - leaderboard `tab` → `GET /api/metadata/tabs?type={stocks|indices|crypto|futures|currencies|bonds|corporate_bonds|etfs}`
@@ -167,7 +155,7 @@ For known tickers, discover raw columns with `GET /api/screener/presets?format=c
 
 ## Streaming (WebSocket & SSE)
 
-Streaming is a different host from REST. Mint a JWT first, then connect to `ws.tradingviewapi.com`. Do not call `/sse/stream` on `api.tradingviewapi.com`. MCP has no streaming tools.
+Mint a streaming JWT with a Console API key, then connect to `ws.tradingviewapi.com`. The streaming host serves `/sse/stream` and `/ws`.
 
 ```bash
 curl --request POST \
@@ -193,9 +181,6 @@ Quote on the **underlying** never includes the chain (`has_options` / `families`
 
 When the user asks a data question (not an integration question):
 
-1. If `tradingview_*` MCP tools are available, call the matching tool from `references/mcp-tools.md`. Skip the REST key workflow.
-2. Otherwise ensure a REST key is available and call `scripts/tv_api.py`.
-3. Resolve symbols via search if needed.
-4. Fetch required metadata for parameter values.
-5. For real prices, returns, stops, or backtests: OHLCV (`tradingview_get_ohlcv` / `/api/price/ohlcv/{symbol}`). Do not use `/api/price/{symbol}` unless the user asked for Heikin-Ashi or Range.
-6. Summarize the result; cite which MCP tool or REST endpoint you used so the developer can reproduce the call.
+1. Choose the access method above, then resolve symbols via search and fetch required parameter metadata.
+2. Use standard OHLCV (`tradingview_get_ohlcv` / `/api/price/ohlcv/{symbol}`) for real prices, returns, stops, or backtests. Use `/api/price/{symbol}` for Heikin-Ashi or Range when requested.
+3. Summarize the result and cite the MCP tool, CLI command, or REST endpoint used.

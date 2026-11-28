@@ -4,11 +4,11 @@ Public guide: https://www.tradingviewapi.com/mcp/
 
 After connecting, use `tools/list` to inspect the hosted tools and their input schemas. The [MCP tool map](../mcp-tools.md) lists the 38 tools, including financial snapshots and history, per-symbol calendars, raw scanner fields and macro observation history.
 
-Recommended: add the hosted URL and **sign in with Console**. No JWT in the config file. Use a JWT or local RapidAPI OpenAPI MCP only when the client cannot complete OAuth.
+Add the hosted URL and **sign in with Console OAuth** for the standard setup. The MCP client stores and refreshes the credentials. Manual JWT and local RapidAPI OpenAPI MCP instructions are below.
 
 Plans that include MCP: **Basic** (testing), **Ultra** / **Mega** (production). **Pro does not include MCP**. Get a Console account at https://console.tvapis.com/start.
 
-Do **not** send a Console API key or RapidAPI key to `https://mcp.tradingviewapi.com/mcp`. The hosted URL accepts Console OAuth or an MCP JWT from `POST /api/mcp/generate`.
+Use an API key with the REST host only when minting a manual MCP JWT. Send an MCP access token to `https://mcp.tradingviewapi.com/mcp`. For OAuth, the MCP client sets the authorization header.
 
 ## Install (OAuth)
 
