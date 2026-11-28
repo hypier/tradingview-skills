@@ -1,13 +1,13 @@
 ---
 name: equity-research-analyst
-description: Use when the user asks for institutional-style equity research on a public company, ETF, or TradingView-resolvable ticker, including initiation reports, earnings updates or previews, catalyst calendars, morning notes, sector or peer overviews, thesis reviews, model refreshes, and stock screening or idea generation. Requires hosted TradingView MCP (https://mcp.tradingviewapi.com/mcp); install per IDE from this skill's mcp-install reference (Cursor, VS Code, Claude Code, Claude Desktop, Codex, Gemini, Windsurf).
+description: Use for institutional-style equity research on a public company, ETF, or TradingView-resolvable ticker, including initiation reports, earnings updates or previews, catalyst calendars, morning notes, sector or peer overviews, thesis reviews, model refreshes, and stock screening or idea generation. Uses hosted TradingView MCP. Earnings previews can also use the authenticated tvapi CLI when hosted MCP tools are unavailable.
 ---
 
 # Equity Research Analyst
 
 Produce institutional-grade equity research deliverables through the selected workflow. Each workflow has a dedicated reference file in `references/workflows/`; this SKILL.md is the dispatcher and the hub for cross-workflow conventions.
 
-**This skill only runs when hosted `tradingview_*` MCP tools are available.** Do not ask for an API key and do not construct REST curls. If those tools are missing, stop researching, read **[references/mcp-install.md](references/mcp-install.md)**, and give **only the install section for the user's IDE**. Do not dump every client.
+Choose the workflow before checking data access. Use the required hosted `tradingview_*` MCP tools when available. The [earnings preview workflow](references/workflows/earnings-preview.md) also supports authenticated `tvapi` 0.2.0 or later if a required MCP tool is missing. All other workflows require hosted MCP. If setup is needed for MCP, give the install section for the user's IDE.
 
 - Console: `https://mcp.tradingviewapi.com/mcp` with `"type": "http"`, then sign in. One-click: https://www.tradingviewapi.com/mcp/
 - Per-IDE steps (Cursor, VS Code, Claude Code, Claude Desktop, Codex, Gemini, Windsurf) and JWT fallback: **[references/mcp-install.md](references/mcp-install.md)**
@@ -20,13 +20,12 @@ Keep context tight and load only the files needed for the active task.
 1. Match the request to exactly one workflow in `references/workflows/`.
 2. Read only that workflow file first.
 3. Open deep-dive references only when the active workflow points to them.
-4. Read `references/mcp-research-data-guide.md` when the workflow needs detailed MCP data mapping. Do not load API snapshots or REST documentation.
+4. Read `references/mcp-research-data-guide.md` when using MCP and the workflow needs detailed field guidance. The earnings preview workflow includes its CLI commands and field mapping.
 
 ### `tradingviewapi` lookup guide
 
 - Use `references/mcp-research-data-guide.md` for task-to-MCP-tool mapping and research field guidance.
-- Live data comes from the available `tradingview_*` tools; use their schemas and returned payloads as the source of truth.
-- Do not construct REST requests or rely on bundled API snapshots.
+- Use the selected data source's returned payloads as the source of truth. For CLI access, use the commands in the earnings preview workflow.
 - Search patterns that usually find the right payload example quickly:
   - `GET /api/market-data/{symbol}` (payload shape only)
   - `earnings_release_next_date`
@@ -56,24 +55,24 @@ Match the user request to one of the nine workflows below and read the correspon
 
 The initiation-report workflow has five sequential tasks (Company Research → Financial Modeling → Valuation → Charts → Assembly). Execute **one task per user request**, verify prerequisites before the next task, and never auto-chain. Details in `references/workflows/initiating-coverage.md`.
 
-## Primary data source: hosted TradingView MCP
+## Primary data source
 
-Before Web Search, pull structured numeric data (financials, TTM ratios, analyst consensus, calendars, prices, technicals, news) through `tradingview_*` tools. **One call to `tradingview_get_market_data(symbol, category='all')` covers ~70% of the numeric content of a typical research report.**
+Before Web Search, pull structured numeric data (financials, TTM ratios, analyst consensus, calendars, prices, technicals, news) through the selected data source. **One call to `tradingview_get_market_data(symbol, category='all')` covers ~70% of the numeric content of a typical research report.**
 
 - Tool map and research field guidance: `references/mcp-research-data-guide.md`
 
-**Use Web Search ONLY for narrative content**: MD&A text, forward guidance wording, earnings call transcripts, segment breakdowns, risk factors, management bios, industry research, FDA/regulatory decisions. Pull raw SEC 10-K/10-Q only when direct quotation or audit is required.
+Use Web Search for the primary-source earnings checks below and for narrative content such as MD&A text, forward guidance wording, earnings call transcripts, segment breakdowns, risk factors, management bios, industry research, and FDA or other regulatory decisions. Pull raw SEC 10-K/10-Q only when direct quotation or audit is required.
 
 ## Global conventions
 
 ### Data freshness
 - Training data is outdated. Before writing, verify today's date and confirm that the latest fetched data is current (next earnings date, last reported quarter).
-- If `data.current.fiscal_period_current` is >90 days old, flag as "last reported" and Web Search for newer disclosures.
+- If the latest provider fiscal period ended more than 90 days ago, flag it as "last reported" and Web Search for newer disclosures.
 - Treat `data.current.fiscal_period_current` as a structured provider label, not the final narrative quarter label. If company IR / SEC naming differs (for example provider `2025-Q4` vs company-reported `Fiscal 2026 Q4`), use the latest primary-source wording in the written report and cite that source explicitly.
 
 ### Ticker resolution
 - Always use `EXCHANGE:TICKER` format (e.g., `NASDAQ:AAPL`, `NYSE:JPM`).
-- If the user supplies only a company name, resolve it via `tradingview_search_market(query, filter='stock')` before proceeding.
+- If the user supplies only a company name, resolve it using `tradingview_search_market(query, filter='stock')` or the CLI search in the earnings preview workflow.
 - Use the resolved symbol from search as the canonical identifier for the workflow. Do not rely on `data.company.ticker` or `data.company.exchange` from `tradingview_get_market_data` as the canonical listing identifier, because those fields may be null or may reflect a quote venue rather than the primary exchange.
 
 ### Calendar windows
@@ -88,7 +87,7 @@ Before Web Search, pull structured numeric data (financials, TTM ratios, analyst
 - Leaderboard `columnset` is camelCase (`incomeStatement`, `balanceSheet`, `cashFlow`, `technicals`). Screener `preset_fields` stay snake_case (`income_statement`, `technicals`).
 
 ### Price series
-- Real market prices, returns, and report charts: `tradingview_get_ohlcv` (Japanese candles). Do not use `tradingview_get_price` unless the user asked for Heikin-Ashi or Range.
+- For real prices, returns, and report charts, use standard Japanese candles from `tradingview_get_ohlcv` or the CLI `candles` command in the earnings preview workflow. Use Heikin-Ashi or Range only on request.
 
 ### Citation standard
 Every numeric fact in a deliverable must cite its source:
@@ -99,7 +98,7 @@ Source: Structured data via TradingView MCP; fetched [YYYY-MM-DD]
         Fiscal period: 2026-Q1
 ```
 
-SEC filings keep separate EDGAR hyperlinks. For consensus data, cite the tool that supplied the figures, such as `tradingview_get_forecasts` or `tradingview_get_market_data(..., category='analyst_recommendations')`.
+For CLI earnings previews, cite the `tvapi` command with its symbol and flags, retrieval date, and fiscal period when applicable. Cite the source that returned each consensus figure, such as `tradingview_get_forecasts` or `tvapi market-data forecast NASDAQ:AAPL --format normalized`. SEC filings keep separate EDGAR hyperlinks.
 
 ### Output formatting
 - Default font for Word deliverables: **Times New Roman**.
@@ -113,7 +112,7 @@ SEC filings keep separate EDGAR hyperlinks. For consensus data, cite the tool th
 - Do not fabricate data. Missing field → "N/A". Missing consensus → state "consensus not available".
 
 ## Fallback strategy
-1. Hosted `tradingview_*` tools missing → stop, read `references/mcp-install.md`, and give the install steps for the user's IDE. Do not request an API key.
+1. Hosted `tradingview_*` tools missing → for an earnings preview, follow its CLI setup and access checks. For other workflows, give the IDE-specific steps in `references/mcp-install.md`.
 2. Ticker unresolved → ask the user for `EXCHANGE:TICKER`.
 3. Ambiguous workflow → ask the user which deliverable they want.
-4. Missing field → "N/A"; do not fabricate. Stale `fiscal_period_current` (>90 days) → flag as last reported and Web Search for a newer release.
+4. Mark missing fields as "N/A" and follow the data freshness rules above.

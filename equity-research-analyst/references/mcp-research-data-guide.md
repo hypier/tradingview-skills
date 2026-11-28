@@ -1,6 +1,6 @@
 # TradingView MCP Structured Data Reference
 
-Workflow-facing index for the `equity-research-analyst` skill. **Live numeric data comes from hosted `tradingview_*` MCP tools.** Do not ask for an API key and do not construct REST curls. Use Web Search only for narrative content (MD&A, forward guidance, earnings call transcripts, segment breakdowns, risk factors).
+Workflow-facing guide to the hosted `tradingview_*` MCP tools. For CLI access, follow the [earnings preview workflow](workflows/earnings-preview.md). Use Web Search only for narrative content (MD&A, forward guidance, earnings call transcripts, segment breakdowns, risk factors).
 
 ## Quick Navigation
 
@@ -51,7 +51,7 @@ No API key is required when hosted MCP is connected.
 - RapidAPI subscribers can mint a JWT through `POST https://tradingview-data1.p.rapidapi.com/api/mcp/generate` and use the returned `exampleConfig`.
 - Local OpenAPI MCP (`npx -y @ivotoby/openapi-mcp-server`) is the wrong tool set. Use `tradingview-api-integration` instead of this skill.
 
-If `tradingview_*` tools are missing, stop and tell the user to connect MCP. Do not fall back to curl.
+If `tradingview_*` tools are missing, see the [earnings preview workflow](workflows/earnings-preview.md) for CLI access to a preview. For other workflows, tell the user how to connect MCP.
 
 ---
 
@@ -433,7 +433,7 @@ SEC filings (10-Q / 10-K) must still be cited separately with EDGAR hyperlinks. 
 
 ## Fallback Strategy
 
-1. **`tradingview_*` tools missing** → stop; tell the user to connect `https://mcp.tradingviewapi.com/mcp` and sign in with Console. Do not request an API key.
+1. **`tradingview_*` tools missing** → use the [earnings preview workflow](workflows/earnings-preview.md) for CLI access to a preview. For other workflows, give the MCP connection steps.
 2. **Missing field** (company has no such metric) → keep field as "N/A"; do not fabricate
 3. **Stale data** (`fiscal_period_current` > 90 days behind current quarter) → mark as "last reported" and Web Search to confirm whether a newer release exists
 4. **Ticker resolution fails** → ask the user to specify `EXCHANGE:TICKER` explicitly

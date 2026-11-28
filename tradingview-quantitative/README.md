@@ -1,8 +1,8 @@
 # TradingView Quantitative
 
-TradingView Quantitative is a quantitative trading research and decision-support skill powered by TradingView MCP.
+TradingView Quantitative is a research and decision-support skill powered by TradingView market data.
 
-It does not duplicate MCP API documentation. Instead, it combines quotes, historical prices, technical indicators, fundamentals, news, events, macro data, and community data into practical research workflows. MCP retrieves the data; the skill frames the research question, organizes evidence, calculates metrics, tests hypotheses, and produces the report.
+It combines quotes, historical prices, technical indicators, fundamentals, news, events, macro data, and community data into practical research workflows. The skill frames the research question, organizes evidence, calculates metrics, tests hypotheses, and produces the report.
 
 ## Core capabilities
 
@@ -21,7 +21,7 @@ The skill currently provides ten thematic capabilities:
 
 ## Requirements
 
-This skill requires a working hosted TradingView MCP connection. If `tradingview_*` tools are not visible in the client, read the [MCP setup guide](references/mcp-install.md), configure authentication, and verify the connection before starting research.
+This skill prefers a working hosted TradingView MCP connection. If `tradingview_*` tools are unavailable, [opportunity screening](references/opportunity-screening.md) and [portfolio risk](references/portfolio-risk.md) can use authenticated `tvapi` 0.2.0 or later in a shell. Other workflows use hosted MCP. See [CLI setup](https://www.tradingviewapi.com/cli/) or the [MCP setup guide](references/mcp-install.md).
 
 The setup guide covers connection and basic verification only. MCP tools provide their own data-access parameters and schemas.
 
@@ -35,7 +35,7 @@ Each analysis follows these principles:
 - Separate observed facts, derived calculations, interpretations, and actionable conditions.
 - Record the analysis time, market session, historical window, missing data, and key assumptions.
 - Report confidence, counter-evidence, and conditions that would invalidate the conclusion.
-- Control request size and use batch MCP tools when comparing candidate instruments.
+- Control request size and use batch requests when comparing candidate instruments.
 
 See [analysis-framework.md](references/analysis-framework.md) for evidence and confidence rules, [output-templates.md](references/output-templates.md) for the chat summary, and [visual-report.md](references/visual-report.md) for the portable HTML board. Formal reports write JSON and render `reports/<slug>-research-board.html`. Do not depend on a Cursor canvas.
 

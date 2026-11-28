@@ -6,9 +6,9 @@ A collection of Agent Skills for TradingView data retrieval, quantitative market
 
 | Skill | Use it for | Data access |
 | --- | --- | --- |
-| `equity-research-analyst` | Initiation reports, earnings notes and previews, catalyst calendars, morning notes, sector reports, model updates, and investment idea generation | Hosted TradingView MCP (`tradingview_*`); public primary sources for narrative and filings |
+| `equity-research-analyst` | Initiation reports, earnings notes and previews, catalyst calendars, morning notes, sector reports, model updates, and investment idea generation | Hosted TradingView MCP (`tradingview_*`), with `tvapi` fallback for earnings previews. Public primary sources for narrative and filings |
 | `tradingview-api-integration` | Integrating with or querying the TradingView Data API, including quotes, options, ETFs, OHLCV and historical replay, financial history and forecasts, screeners, calendars, economic observations, and streaming | Hosted MCP (`tradingview_*`) when available for the request, otherwise `tvapi` for Console REST or the Python helper for RapidAPI |
-| `tradingview-quantitative` | Retrieving current data through configured TradingView MCP tools, then performing screening, technical, risk, event, or multi-symbol analysis | TradingView MCP tools |
+| `tradingview-quantitative` | Screening, technical, portfolio risk, event, or multi-symbol analysis | Hosted TradingView MCP, with `tvapi` fallback for portfolio risk and opportunity screening |
 | `tradingview-openclaw` | Applying reusable TradingView-based analysis workflows and data-interpretation methods in OpenClaw | Uses user-provided or existing data; does not make live API calls |
 
 ## Install
@@ -30,7 +30,7 @@ npx skills add hypier/tradingview-skills/tradingview-openclaw
 
 Restart the agent session after installation. Invoke a skill explicitly, for example `$tradingview-api-integration`, or describe a matching task in natural language.
 
-`tradingview-quantitative` and `equity-research-analyst` require hosted MCP tools named `tradingview_*`. Per-IDE install (Cursor, VS Code, Claude Code, Claude Desktop, Codex, Gemini, Windsurf) lives in each skill's `references/mcp-install.md`, or use the one-click page: https://www.tradingviewapi.com/mcp/. RapidAPI OpenAPI MCP uses different tool names — use `tradingview-api-integration` or mint a JWT via `POST /api/mcp/generate`. `tradingview-openclaw` does not fetch live data.
+`tradingview-quantitative` and `equity-research-analyst` prefer the hosted MCP tools named `tradingview_*`. Each skill includes client-specific steps in `references/mcp-install.md`. For a RapidAPI OpenAPI MCP setup, use `tradingview-api-integration` or mint a hosted MCP JWT via `POST /api/mcp/generate`. `tradingview-openclaw` does not fetch live data. [MCP setup](https://www.tradingviewapi.com/mcp/)
 
 Leaderboard `columnset` values are camelCase (`incomeStatement`, `balanceSheet`, `cashFlow`, `technicals`). Screener presets stay snake_case. For sector screens, discover the sector values and call `tradingview_screen_assets`. For known tickers, `tradingview_get_symbol_data_batch` retrieves raw columns across asset types.
 
@@ -60,9 +60,9 @@ Replace `tradingview-api-integration` with the desired directory name in either 
 ## Prerequisites
 
 - **API integration** uses hosted MCP when the matching tool is connected. Add the hosted URL and sign in with Console OAuth in your MCP client. For Console REST, install `@tradingviewapi/cli` with Node.js 22+ and run `tvapi login`, or set `TRADINGVIEW_API_KEY` for CI or SSH. RapidAPI uses `RAPIDAPI_KEY` with the bundled Python helper. See the [MCP installation steps](tradingview-api-integration/references/mcp-install.md) and the [API integration skill](tradingview-api-integration/SKILL.md).
-- **Quantitative analysis and equity research:** Hosted MCP is required. Install from that skill's `references/mcp-install.md` (Cursor one-click, VS Code one-click / `servers` JSON, Claude Code / Codex / Gemini CLI, Claude Desktop connector, Windsurf `serverUrl`). JWT (`POST /api/mcp/generate`) is a fallback. **Pro does not include MCP.** Without MCP tools, use `tradingview-api-integration` for direct API access. Do not ask for an API key inside those two skills.
+- **Quantitative analysis and equity research** use hosted MCP first. With no suitable MCP tools, portfolio risk, opportunity screening, and earnings previews can use an authenticated `tvapi` 0.2.0 or later. Run `tvapi login` for local Console OAuth or provide a Console API key through the environment in CI. The other research workflows require hosted MCP. Pro is REST-only. [Quantitative skill](tradingview-quantitative/SKILL.md) · [Equity research skill](equity-research-analyst/SKILL.md)
 - **OpenClaw frameworks:** Supply market, financial, or news data when current information is required. The skill does not treat templates or historical examples as live market data.
-- **Equity research:** Prefer exchange-qualified tickers such as `NASDAQ:AAPL` or `HKEX:9988`. Cite the retrieval date and MCP tool for live data used in a report.
+- **Equity research:** Prefer exchange-qualified tickers such as `NASDAQ:AAPL` or `HKEX:9988`. Cite the retrieval date and the MCP tool or CLI command used for live data.
 
 ## Examples
 

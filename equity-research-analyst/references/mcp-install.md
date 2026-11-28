@@ -8,7 +8,7 @@ Plans: **Basic** (testing), **Ultra** / **Mega** (production). **Pro does not in
 
 Give the user **only the client they are using**. Detect Cursor, VS Code, Claude Code, Claude Desktop, Codex, Gemini, or Windsurf from the session. If unknown, ask which client.
 
-Local `npx -y @ivotoby/openapi-mcp-server` exposes REST-shaped tools, not hosted `tradingview_*`. This skill needs the hosted tools.
+Use the hosted `tradingview_*` tools for the MCP workflow. See the [earnings preview workflow](workflows/earnings-preview.md) for CLI access to a preview.
 
 ## Cursor
 
