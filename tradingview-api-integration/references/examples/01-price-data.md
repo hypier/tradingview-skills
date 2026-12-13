@@ -3,15 +3,74 @@
 - Source: `openapi.json`
 - Live Requests: `enabled`
 
+## Choose a price series
+
+Use `GET /api/price/ohlcv/{symbol}` for standard Japanese candles. `GET /api/price/{symbol}` defaults to `HeikinAshi`. Pass `type=Japanese` there for standard candles. Both REST routes support `adjustment` and `backadjustment`.
+
+- `adjustment=splits` is the default. `dividends` accounts for splits and cash dividends. Choose `none` to see unadjusted prices and expect jumps around splits.
+- `backadjustment=true` adjusts continuous futures across contract rolls. Set `false` to keep roll gaps. When omitted it is enabled only for `adjustment=dividends`.
+- `timeframe` accepts `1`, `5` (default), `15`, `30`, `60`, `240`, `D`, `W` and `M`. For intraday bars, choose `session=regular` (default) or `extended` where supported.
+
+Fetch 20 unadjusted daily candles with the CLI.
+
+```bash
+tvapi candles NASDAQ:AAPL --timeframe D --range 20 --adjustment none
+```
+
+## Standard OHLCV options
+
+Standard REST OHLCV also accepts `1D`, `1W` and `1M`. For a futures contract with `info.has_settlement=true`, use `settlement_as_close=true` for settlement or `false` for the last trade. Omit it for the provider default. This choice applies to daily, weekly and monthly bars independently of roll adjustments.
+
+```bash
+tvapi request GET '/api/price/ohlcv/CME_MINI:ES1!?timeframe=1D&range=20&settlement_as_close=false'
+```
+
+For supported commodities, pass an alphanumeric `unit_id` such as `GRM` or `KGM` for gold. Check the returned `info.unit_id`. You can also set `currency`. Omit `unit_id` for replay. In a batch, put each choice inside the corresponding `requests` item.
+
+```bash
+python3 scripts/tv_api.py POST '/api/price/ohlcv/batch' --body '{"requests":[{"symbol":"CME_MINI:ES1!","timeframe":"1W","settlement_as_close":true},{"symbol":"COMEX:GC1!","timeframe":"1D","unit_id":"GRM","currency":"EUR"}]}'
+```
+
+For named intraday sessions, check `info.subsessions` for the listing and `info.subsession_id` for the session returned. The API recognizes `23h`, `24h`, `premarket`, `postmarket`, `night`, `us_regular`, `xetr_regular`, `fwb_regular`, `hkex_regular`, `hkex_aht`, `jp_regular` and `jp_after_hours`. A listing can return `unsupported_session` for a session it does not offer.
+
+Single-series `format=observations` requires an `ECONOMICS:` series. Omit the timeframe or use `D` or `1D`. Omit `settlement_as_close`, `unit_id`, `currency`, `backadjustment`, `replay` and `summary`.
+
+## Chart inputs
+
+For `GET /api/price/{symbol}`, send `inputs` as one URL-encoded JSON object. The CLI encodes the `--query` value. For `POST /api/price/batch`, nest the object directly in each request. Here the outer `range` asks for 20 bars and `inputs.range` sets the bar size to 10.
+
+```bash
+tvapi request GET '/api/price/NASDAQ:AAPL?type=Range&timeframe=5&range=20' --query 'inputs={"range":10,"phantomBars":false}'
+python3 scripts/tv_api.py POST '/api/price/batch' --body '{"requests":[{"symbol":"NASDAQ:AAPL","type":"Range","timeframe":"5","range":20,"inputs":{"range":10,"phantomBars":false}}]}'
+```
+
+| `type` | Accepted `inputs` keys |
+|--------|------------------------|
+| `Range` | `range`, `phantomBars` |
+| `Renko` | `atrLength`, `source`, `style`, `boxSize`, `sources`, `wicks` |
+| `LineBreak` | `lb`, `source` |
+| `Kagi` | `atrLength`, `source`, `style`, `reversalAmount` |
+| `PointAndFigure` | `atrLength`, `style`, `boxSize`, `reversalAmount`, `sources`, `oneStepBackBuilding` |
+
+Use positive integers for `range`, `atrLength`, `lb` and PointAndFigure `reversalAmount`. `boxSize` and Kagi `reversalAmount` accept positive decimals. `phantomBars`, `wicks` and `oneStepBackBuilding` are booleans. Choose `source` from `open`, `high`, `low`, `close`, `hl2`, `hlc3` or `ohlc4`. `style` and `sources` take nonempty strings such as `ATR` and `Close`, respectively.
+
+Omit `inputs` for `Japanese` and `HeikinAshi`. Keys for the wrong chart type can cause `bad_request`. Renko, LineBreak, Kagi and PointAndFigure availability depends on provider permissions.
+
+## REST, CLI and hosted MCP
+
+Both REST price batches accept 1–10 requests. Use `tvapi request` for REST options missing from a dedicated CLI command. Run the Python examples from the skill directory.
+
+The [hosted MCP tools](../mcp-tools.md) `tradingview_get_price` and `tradingview_get_price_batch` accept `inputs` as an object. The MCP chart and OHLCV tools support `splits` and `dividends`, `regular` and `extended`, and the short `D`/`W`/`M` timeframes. Use REST for `adjustment=none`, named sessions, timeframe aliases, settlement, unit or currency conversion, explicit roll adjustments, replay and `strictTo`.
+
 ## Standard candles, replay and batch options
 
-From the skill directory, fetch NVDA intraday history including extended hours. The fixed Unix-second cutoff and `strictTo=true` keep the page anchored. To page backward, use the earliest returned `history[].time` as the next `to`.
+Fetch NVDA intraday history including extended hours. The fixed Unix-second cutoff and `strictTo=true` keep the page anchored. To page backward, use the earliest returned `history[].time` as the next `to`.
 
 ```bash
 python3 scripts/tv_api.py GET '/api/price/ohlcv/NASDAQ:NVDA?timeframe=1&range=500&session=extended&to=1794618000&strictTo=true'
 ```
 
-For a snapshot of the BTC candle as it stood at a particular second, pass `replay` with a positive range and omit `from` and `to`. Both Price and OHLCV return Japanese candles in replay mode. `data.replay` identifies the snapshot time and `data.current.time` identifies the candle's opening time.
+For a snapshot of the BTC candle as it stood at a particular second, pass `replay` with a positive range and omit `from`, `to`, `type` and `inputs`. Both Price and OHLCV return Japanese candles in replay mode. `data.replay` identifies the snapshot time and `data.current.time` identifies the candle's opening time.
 
 ```bash
 python3 scripts/tv_api.py GET '/api/price/BINANCE:BTCUSDT?timeframe=1&range=3&replay=1795065570'

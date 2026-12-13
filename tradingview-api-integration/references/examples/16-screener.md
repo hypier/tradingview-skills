@@ -6,6 +6,7 @@
 ## Table of Contents
 
 - [Find raw fields and query exact symbols](#find-raw-fields-and-query-exact-symbols)
+- [Combine stock filters and convert financial values](#combine-stock-filters-and-convert-financial-values)
 - [Scan Stock Assets](#scan-stock-assets)
 - [Get Screener Preset Field Groups](#get-screener-preset-field-groups)
 - [Get Screener Filter Option Metadata](#get-screener-filter-option-metadata)
@@ -23,6 +24,25 @@ python3 scripts/tv_api.py POST '/api/screener/scan' --body '{"symbols":["NASDAQ:
 ```
 
 Read the raw field name (including its interval suffix) in each row's `values` object in `data.data`. Check `data.partial` and `data.missing` when comparing symbols.
+
+## Combine stock filters and convert financial values
+
+```bash
+tvapi request GET '/api/screener/filter-options?id=index'
+tvapi screener scan --body '{"market":"america","filters":{"index":"SYML:SP;SPX"},"filter2":{"operator":"or","operands":[{"expression":{"left":"name","operation":"equal","right":"AAPL"}},{"expression":{"left":"name","operation":"equal","right":"MSFT"}}]},"fields":["name","market_cap_basic","fundamental_currency_code","close","currency"],"price_conversion":{"to_currency":"eur"}}'
+```
+
+The stock scan looks for Apple or Microsoft among S&P 500 constituents. `filters.index` accepts an index ID or an array of IDs from the metadata call. The market and stock restrictions still apply. Primary listings are the default. Set `filters.is_primary` to the boolean `false` for secondary listings only. Keep index membership in `filters.index`.
+
+- Stock, ETF, crypto, CEX and DEX scans accept `filter2` alongside `filters` and built-in asset restrictions. Use `operator` set to `and` or `or` with a nonempty `operands` array. An operand contains an `expression` or a nested group under `operation`. The maximum is four group levels and 50 expressions. Provide a scalar or nonempty array of scalars for `right`. Omit it for `empty` or `nempty`. Bonds and exact-symbol lookups reject `filter2`.
+- Stock and ETF scans accept `price_conversion.to_currency` for financial values such as market capitalization or fund assets. Choices are `usd`, `eur`, `jpy`, `gbp`, `aud`, `cad`, `chf` and `cny`. Request `fundamental_currency_code` to check the applied currency. `close` and the trading `currency` stay unchanged.
+- Exact-symbol mode on `POST /api/screener/scan` also supports conversion. Provide 1–50 `symbols` and 1–100 `fields`. Omit scan filters, sorting, ranges and presets.
+
+```bash
+tvapi screener scan --body '{"symbols":["NASDAQ:AAPL"],"fields":["market_cap_basic","fundamental_currency_code","close","currency"],"price_conversion":{"to_currency":"eur"}}'
+```
+
+The MCP schema for `tradingview_screen_assets` supports `filters` when available. Use a REST JSON body for `filter2` or `price_conversion`. The exact-symbol MCP tools accept `columns` for field selection.
 
 ## Scan Stock Assets
 

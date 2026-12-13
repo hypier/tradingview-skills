@@ -1,6 +1,6 @@
 # TradingView Data API
 
-Access real-time market data from TradingView with our comprehensive REST API and WebSocket support. Get stock quotes, candlestick data, technical analysis, market leaderboards, and financial news for stocks, crypto, forex, futures, bonds, and ETFs. Includes WebSocket support for live data streaming with real-time price updates and quotes.
+Use these REST and streaming request shapes to interpret supplied data in OpenClaw. For live requests, use `tradingview-api-integration`.
 
 ## Available Endpoints
 
@@ -18,20 +18,33 @@ Price and OHLCV accept the following options on a single request or on each item
 | --- | --- | --- |
 | Compare historical candles | `from` or `to` in Unix seconds and `range` in bars | `from` pages forward and takes precedence. `to` pages backward. Add `strictTo=true` to preserve a near-live cutoff. |
 | Include pre- and post-market trades | `session=extended` on supported intraday symbols | Extended hours include regular hours. The default is `regular`. |
-| Adjust for corporate actions or futures rolls | `adjustment=splits` (default) or `dividends`, and optional boolean `backadjustment` | Continuous futures use roll adjustment when `backadjustment=true` or when it is omitted with `adjustment=dividends`. |
+| Adjust for corporate actions or futures rolls | `adjustment=splits` (default), `dividends` or `none`, and optional boolean `backadjustment` | `none` preserves pre-split prices, so a split can cause a jump. Continuous futures use roll adjustment when `backadjustment=true` or when it is omitted with `adjustment=dividends`. |
 | Compare prices in one currency | `currency=EUR`, for example | Check `info.currency_code` on each result before comparing prices. |
 | Reconstruct an in-progress candle | `replay=<unix_seconds>` and positive `range` | Omit `from` and `to`. Replay uses Japanese candles. The snapshot close can differ from the completed bar’s close. |
 
 For example, `GET /api/price/ohlcv/NASDAQ:AAPL?timeframe=5&range=30&session=extended&currency=EUR` requests 30 five-minute bars in EUR including extended hours. `history` is newest first and individual bars use `max` and `min`. On OHLCV, `summary=true` replaces `history` with window statistics, including `high` and `low`.
+
+Standard OHLCV supports two additional options per symbol. These do not apply to economic observations.
+
+- `settlement_as_close` selects settlement (`true`) or the last trade (`false`) for futures with `info.has_settlement=true` on `D/1D/W/1W/M/1M` bars. Omission keeps the provider default. Roll adjustment is independent.
+- `unit_id` selects a commodity unit, such as `GRM` or `KGM` for `COMEX:GC1!`. Check `info.unit_id`. Unit conversion works with `currency` and excludes `replay`.
+
+On chart-style Price requests, `inputs` is a URL-encoded JSON object on GET or an object in each batch item. For `type=Range`, `{"range":10,"phantomBars":false}` sets a positive integer bar size and a boolean flag. The outer `range` counts bars. Renko, LineBreak, Kagi and PointAndFigure may require additional permissions. Use standard OHLCV to check raw closes.
 
 ### 💹 Real-time Quotes
 Live market quotes with current prices, bid/ask spreads, volume, and price changes for real-time trading decisions.
 - **GET /api/quote/{symbol}** - Get real-time quote data including price, change, volume, bid/ask
 - **POST /api/quote/batch** - Get real-time quotes for multiple symbols in one request (max 10)
 
+`fields` accepts `all` (default), `price` (`lp`), `enhanced`, one known field such as `bid`, or a comma-separated list such as `lp,lp_time,currency_code,update_mode`. Field names are case-sensitive. The batch shares one selection. Availability varies by instrument.
+
 ### 🔍 Market Search
 Search and discover trading instruments across stocks, crypto, forex, and other asset types by keyword or symbol.
-- **GET /api/search/market/{query}** - Search for stocks, crypto, forex, and other markets by keyword (supports optional filter and offset parameters)
+- **GET /api/search/market/{query}** - Search by keyword and optional asset `filter`, including `stock`, `economic` and `undefined`.
+
+`GET /api/search/market/APPLE?filter=stock&country=US&sector=Electronic%20Technology&start=0` restricts results to US stocks in the named sector. `country` requires a two-letter code. `sort_by_country` gives a country priority while retaining other results. Use exact sector and industry names for `sector` and `industry`.
+
+While `data.symbols_remaining` is positive, advance the zero-based `start` by `data.count`. Keep `enable_grouping=false` (default) to avoid overlapping pages.
 
 For catalog filters such as exchange, sector or primary listing, use `GET /api/symbols?q=AAPL&exchange=NASDAQ&is_primary=true`. The catalog also supports `type`, `market`, `limit` and `offset`.
 
@@ -40,7 +53,7 @@ Professional technical analysis signals and indicators to identify buy/sell oppo
 - **GET /api/ta/{symbol}** - Get professional technical analysis signals (Buy/Sell/Neutral) across multiple timeframes
 - **GET /api/ta/{symbol}/indicators** - Get detailed technical indicators data (RSI, MACD, Stoch, CCI, ADX, moving averages, pivot points, etc.)
 
-The indicators route accepts `interval` (default `1D`). Use numeric minutes such as `5` or enable lowercase minute aliases with `interval=5m&minute_aliases=true`. Under the default parsing rules, `1m` means monthly.
+The summary covers nine timeframes by default. Set `interval=30` for only the 30-minute rating. The indicators route defaults to `1D` and accepts a case-sensitive subset of 81 fields, for example `fields=RSI,EMA20,ADX%2BDI`. Omit interval suffixes and encode `+` as `%2B`. Both routes accept numeric minutes such as `5` or lowercase minute aliases with `interval=5m&minute_aliases=true`. Under the default parsing rules, `1m` means monthly.
 
 ### Research data
 
@@ -49,8 +62,15 @@ The indicators route accepts `interval` (default `1D`). Use numeric minutes such
 | Financial snapshot | `GET /api/market-data/{symbol}?view=financials&metric=pe,roe&period=ttm`. The `fields` map identifies each metric’s source column. |
 | Quarterly or annual history | `GET /api/market-data/{symbol}/history-quarterly?format=rows` or `GET /api/market-data/{symbol}/history-annual?format=rows`. The parameters `date_from` and `date_to` filter fiscal period-end dates inclusively. |
 | Analyst consensus and estimates | `GET /api/market-data/{symbol}/forecast?format=normalized` |
+| ETFs holding a stock | `GET /api/market-data/{symbol}/related/etfs?sort_by=HoldingWeight` ranks funds by the stock's weight in each fund, descending. The default is `MarketValue`. For a fund's own holdings, use `GET /api/etf/{symbol}`. |
 | Exact-symbol screener fields | Discover columns with `GET /api/screener/presets?asset_type=stock&format=columns&search=close`. Send `{"symbols":["NASDAQ:AAPL"],"fields":["close","volume"]}` to `POST /api/screener/scan` (up to 50 symbols and 100 fields). |
 | Economic observations | Find tickers with `GET /api/metadata/world-economy/indicators?view=symbols&country=US`. Request a returned ticker with `GET /api/price/ohlcv/{symbol}?format=observations`. Each row has an observation date and value in native units. Use the economic calendar for release times. |
+
+### Screener parameters
+
+- On `POST /api/screener/scan`, `filters.index` accepts one ID or an array from `GET /api/screener/filter-options?id=index`, such as `SYML:SP;SPX` for `market=america`. Market and other stock filters still apply. `filters.is_primary` defaults to `true`. Boolean `false` selects secondary listings only.
+- Stock, ETF, crypto, CEX and DEX scans combine `filter2` with existing filters and asset restrictions. Each group has `operator` (`and` or `or`) and `operands` containing an `expression` or a nested group under `operation`. The limit is four group levels and 50 expressions. Keep index membership in `filters.index`. Bonds and exact-symbol lookups reject `filter2`.
+- Stock, ETF and exact-symbol scans accept `price_conversion`, for example `{"to_currency":"eur"}`. Supported targets are USD, EUR, JPY, GBP, AUD, CAD, CHF and CNY. Check `fundamental_currency_code` for the currency of financial values such as market cap and fund assets. `close` and trading `currency` stay unchanged.
 
 ### 🔄 Batch API
 Efficiently retrieve data for multiple symbols in a single request. Batch Get Price Data for up to 10 symbols to retrieve candlestick data, and Batch Get Quotes for up to 10 symbols to access real-time quotes.
@@ -71,11 +91,16 @@ Access financial news and market updates filtered by symbol, market type, langua
 - **GET /api/news/{newsId}** - Get detailed content of a news article by news ID
 
 **News Parameters:**
-- `symbol` (optional) - Filter by symbol (e.g., "HKEX:700", "NASDAQ:AAPL")
+- `symbol` and `provider` (optional) - News lists accept repeated keys or comma-separated values such as `symbol=NASDAQ:AAPL,NASDAQ:MSFT&provider=reuters,marketbeat`. Each list is deduplicated and sorted.
 - `lang` (optional) - Language code (default: "en", e.g., "en", "zh-Hans", "ja")
 - `market` (optional, only for /api/news) - Market type filter (stock, crypto, forex, futures, bond, etf, index, economic)
 - `market_country` (optional) - Market country code filter (e.g., "US", "CN")
 - For page metadata on `GET /api/news`, set `paginate=true`. Use `limit` (1–200, default 20) and `offset` (default 0). Read `data.items` and follow `data.next_offset` while `data.has_more` within the latest 200 headlines.
+
+### Ideas and discussions
+
+- `GET /api/ideas/list/{symbol}` accepts `sort` (`recent`, `latest_popular`, `week_popular`, `picked_time`), `type` (`trade`, `education`, `all`) and `is_video` alongside `page`, `per_page` and `lang`. Set `is_video=true` for videos only, `false` to exclude videos, or omit it for both.
+- `GET /api/ideas/{symbol}/minds` returns posts in `data`. The first page omits `c`. The next page uses the URL-encoded top-level `next_cursor` as `c` for the same symbol. Stop when it is `null`.
 
 ### 🏆 Market Leaderboards
 Discover top performers, gainers, losers, and trending instruments across different asset types and markets.
@@ -160,11 +185,13 @@ Access economic calendar, earnings calendar, dividends calendar, and IPO calenda
 - `from` (required) - Start time (Unix timestamp in seconds, e.g., 1769356800)
 - `to` (required) - End time (Unix timestamp in seconds, e.g., 1769961599)
 - `market` (optional) - Comma-separated market codes such as `america,china`. Earnings, dividends and IPO default to `america`.
-- The `from` / `to` window spans up to 40 days. On earnings and revenue, `symbols` accepts 1–50 comma-separated tickers and overrides `market`. Optional `limit` (1–200) caps returned symbol rows.
-- On economic events, `countries` (such as `US,EU`) overrides `market`. Use `currencies`, `category` and `min_importance` (−1 all, 0 medium/high, 1 high) to narrow results.
+- The `from` / `to` window spans up to 40 days. On earnings and revenue, `symbols` accepts 1–50 comma-separated tickers and overrides `market`. Optional `limit` (1–200) caps returned symbol rows. `offset` requires `limit`. Ranks start at `offset + 1`. An offset equal to `data.totalCount` gives an empty page and a larger offset gives HTTP 400.
+- Earnings, revenue and IPO support `sort_by`, `sort_order=asc` (default) or `desc`, `lang` and distinct comma-separated `columns`. Rows retain `symbol` and `rank`. Language mainly affects translated fields such as `sector.tr`. Earnings and revenue default to `logoid` and support event-specific sorts such as `earnings_release_next_date` and `dividends_yield` respectively.
+- IPO defaults to `sort_by=ipo_offer_time` and `preset=ipo_calendar`. `preset=none` removes that preset and can broaden the results. IPO has no `limit` or `offset` paging.
+- On economic events, `countries` (such as `US,EU`) overrides `market`. Omit both for global coverage. Use `currencies`, `category` and `min_importance` (−1 all, 0 medium/high, 1 high) to narrow results. REST deduplicates events across follow-up requests and returns an error if it cannot complete the window.
 
 **Response Format:**
-The earnings calendar returns ranked symbol rows. Economic releases are under `data.result` in the historical sample. An earnings row is illustrated below.
+The earnings calendar returns ranked symbol rows. Economic releases are under `data.result` in the historical sample. The example shows one row with `columns=earnings_release_date,name,description`. The API includes `symbol` and `rank` automatically.
 ```json
 {
   "success": true,
@@ -176,8 +203,7 @@ The earnings calendar returns ranked symbol rows. Economic releases are under `d
         "rank": 1,
         "earnings_release_date": 1761821100,
         "name": "FLWS",
-        "description": "1-800-FLOWERS.COM, Inc.",
-        ...
+        "description": "1-800-FLOWERS.COM, Inc."
       }
     ]
   },
@@ -218,6 +244,11 @@ Get TradingView logo images. The logo path should be obtained from currency-logo
 ### ⚡ Streaming snapshots
 
 `POST /api/token/generate` returns a JWT and the `wsUrl` and `sseUrl` for the caller’s entry point. For SSE, supply `token` and comma-separated `symbols` on `sseUrl`. Use `type=price&timeframe=15` for 15-minute candles. All symbols on that connection share one timeframe (default `5`). For quotes, use `type=quote&fields=lp,lp_time`. Snapshot replays preserve `receivedAt`. Use `data.lp_time` for the upstream trade time.
+
+WebSocket messages use JSON and SSE uses query parameters. Both standard subscription types accept `session=regular` (default) or `extended` where available. WebSocket `subscribe_quote_fast` keeps its existing protocol.
+
+- WS `subscribe_quote` and SSE `type=quote` accept the quote `fields` presets and custom selections above. Invalid field lists fall back to the full quote.
+- WS `subscribe` and SSE `type=price` accept `adjustment` (`splits` by default, `dividends` or `none`), `currency` and `backadjustment`. Omitted `backadjustment` is true only for `dividends`. `unit_id` and `settlement_as_close` apply only to standard REST OHLCV.
 
 
 ## Key Features

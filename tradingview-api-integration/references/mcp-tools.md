@@ -8,7 +8,20 @@ All tools accept optional `response_format` with `json` (default) or `markdown`.
 
 ## When to use REST instead
 
-Use REST for the `/api/symbols` catalog, logos, streaming tokens, SSE, WebSocket, health checks, extra news filters such as `sector`, search options `hl` / `exchange` / `sort_by_country` / `enable_grouping`, and related-asset pagination with `start` / `count`. REST also handles candle `currency`, `backadjustment`, `replay` and `strictTo`. See [the candle parameter tables](endpoint-catalog.md).
+Use REST for the `/api/symbols` catalog, logo lookup, health checks and streaming credentials. Open WebSocket and SSE connections on the streaming host. Before calling a tool, compare the required arguments with its input schema.
+
+| Request | Hosted MCP | Use REST for |
+| --- | --- | --- |
+| Market search | `query`, `filter`, `lang`, `limit`, `offset` | `start`, `country`, `sector`, `industry`, `hl`, `exchange`, `sort_by_country`, `enable_grouping` |
+| Quotes | `all`, `price` and `enhanced` presets | Exact field selections such as `bid` or `lp,lp_time` |
+| Candles | `splits` or `dividends`, regular or extended sessions, chart `inputs` as an object | `adjustment=none`, `strictTo`, `currency`, `backadjustment`, `replay`, named sessions, OHLCV `unit_id` and `settlement_as_close` |
+| Technical analysis | `interval`, `minute_aliases`, `include_indicators` | A subset of indicator `fields` |
+| Screening | Stock filters including `index` and `is_primary` | Nested `filter2` groups and `price_conversion` |
+| Related ETFs | `category=related_etfs` | `sort_by=HoldingWeight` and pagination via `start` and `count` |
+| Company calendars | Calendar type and date window, plus dedicated research tools below | `columns`, `sort_by`, `sort_order`, `lang`, earnings/dividend `offset` or IPO `preset` |
+| News, ideas and discussions | News `symbol`, idea page numbers and the first Minds page | News `provider` or `sector`, idea `sort`, `type` and `is_video`, or the Minds cursor `c` |
+
+Use [the REST parameter tables](endpoint-catalog.md) for request shapes. If the installed CLI lacks a flag, use `tvapi request` with the REST path.
 
 Local `npx -y @ivotoby/openapi-mcp-server` is OpenAPI REST tools, not this table.
 

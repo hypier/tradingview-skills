@@ -11,6 +11,18 @@ python3 scripts/tv_api.py GET '/api/symbols?q=AAPL&exchange=NASDAQ&type=stock&ma
 
 Read the qualified identifier from `data.symbols[].id`. If `data.has_more` is true, advance the offset by the returned `data.limit`.
 
+## Filter and page through market search
+
+```bash
+tvapi request GET '/api/search/market/APPLE?filter=stock&country=US&sector=Electronic%20Technology&industry=Telecommunications%20Equipment&start=0&enable_grouping=false'
+```
+
+Use a two-letter `country` to restrict results. `sort_by_country` only changes priority. Supply the exact sector and industry names with URL-encoded spaces. An exchange-qualified query such as `NASDAQ:AAPL` supplies its own exchange filter.
+
+Start at `0`. While `data.symbols_remaining` is positive, add `data.count` to `start` and keep the same filters. Stop on an empty page. Leave `enable_grouping=false` to avoid overlapping pages. Invalid offsets, country codes or blank sector and industry names return HTTP 400.
+
+The MCP tool `tradingview_search_market` uses `limit` and `offset`. Use REST for `start`, `country`, `sector` and `industry`. The CLI’s `tvapi request` form works even when the dedicated search command lacks those flags.
+
 ## Search Markets
 
 `GET /api/search/market/{query}`
@@ -25,7 +37,7 @@ curl --request GET \
 
 ### Response
 
-OpenAPI example / fallback
+Archived response excerpt. Current REST responses can also include `data.symbols_remaining`.
 
 ```json
 {

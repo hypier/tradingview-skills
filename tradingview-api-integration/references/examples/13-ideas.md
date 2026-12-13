@@ -546,6 +546,14 @@ OpenAPI example / fallback
 
 `GET /api/ideas/{symbol}/minds`
 
+Omit `c` on the first request. Read the top-level `next_cursor` alongside `data`. When it is non-null, set `NEXT_CURSOR` to that opaque token and keep the same listing and language. Pass only the token, without the provider URL. Stop when `next_cursor` is null.
+
+```bash
+tvapi request GET '/api/ideas/NASDAQ:AAPL/minds?lang=en' --query "c=$NEXT_CURSOR"
+```
+
+MCP `tradingview_get_minds` accepts `symbol` and `lang`. Use REST to continue a discussion feed. The archived response below predates `next_cursor`.
+
 ### Request
 
 ```bash
@@ -731,6 +739,14 @@ OpenAPI example / fallback
 ## Get Symbol Idea List
 
 `GET /api/ideas/list/{symbol}`
+
+```bash
+tvapi request GET '/api/ideas/list/NASDAQ:AAPL?page=1&per_page=20&lang=en&sort=recent&type=education&is_video=true'
+```
+
+Use `sort=recent` for new posts, `latest_popular` for recent popularity, `week_popular` for weekly popularity or `picked_time` for editorial selection time. Choose `type=trade`, `education` or `all`. Use `is_video=true` for videos, `false` for non-video posts, or omit it for both. Keep the filters fixed and advance `page` for the next result set.
+
+MCP `tradingview_get_ideas_by_symbol` supports `symbol`, `page`, `per_page` and `lang`. Use REST for `sort`, `type` and `is_video`.
 
 ### Request
 

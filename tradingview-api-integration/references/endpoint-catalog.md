@@ -1,6 +1,6 @@
 # TradingView Data API — Endpoint Catalog
 
-Complete reference of every endpoint: parameters, defaults, enums, and where parameter values come from.
+Parameters for TradingView Data API v1.2.0. [OpenAPI snapshot](openapi.json) includes operation-specific enums and examples. Its `info.version` is 2.4.0.
 
 - Recommended base URL: `https://api.tradingviewapi.com`
 - Console authentication uses `Authorization: Bearer <API_KEY>`. A REST OAuth access token with `market:read` also grants access to the supported market-data operations. Use an entitled API key to mint a stream or MCP JWT.
@@ -45,13 +45,13 @@ Hosted MCP (38 `tradingview_*` tools): [mcp-tools.md](mcp-tools.md). Install / O
 
 | Name | Values |
 |------|--------|
-| `timeframe` | `1`, `5`, `15`, `30`, `60`, `240`, `D`, `W`, `M` (minutes / Day / Week / Month) |
+| `timeframe` | `1`, `5`, `15`, `30`, `60`, `240`, `D`, `W`, `M`. Standard OHLCV also accepts `1D`, `1W`, `1M`. |
 | TA `interval` | `1`, `5`, `15`, `30`, `60`, `120`, `240`, `1D`, `1W`, `1M` (aliases `1h`/`2h`/`4h`) |
-| chart `type` | `HeikinAshi` (**default on `/api/price`**), `Japanese`, `Range` |
-| price `adjustment` | `splits` (default), `dividends` |
-| quote `session` | `regular` (default), `extended`, `premarket`, `postmarket` |
-| quote `fields` | `all` (default), `price`, `enhanced`, or a comma-separated field list |
-| search `filter` | `stock`, `crypto`, `forex`, `futures`, `index`, `funds`, `bond`, `options` (empty = all) |
+| chart `type` | `HeikinAshi` (**default on `/api/price`**), `Japanese`, `Range`, `Renko`, `LineBreak`, `Kagi`, `PointAndFigure` |
+| price `adjustment` | `splits` (default), `dividends`, `none` |
+| REST quote `session` | `regular` (default), `extended`, `premarket`, `postmarket` |
+| quote `fields` | `all` (default), `price`, `enhanced`, a single field or a comma-separated field list |
+| search `filter` | `stock`, `crypto`, `forex`, `futures`, `index`, `funds`, `bond`, `options`, `economic`, `undefined` (empty = all) |
 | symbols catalog `type` | `stock`, `fund`, `dr`, `bond`, `futures`, `forex`, `spot`, `swap`, `structured` |
 | world-economy `region` | `g20` (default), `world`, `north-america`, `europe`, `middle-east-africa`, `latin-america`, `asia-pacific` |
 | screener `asset_type` | `stock`, `crypto`, `etf`, `bond`, `cex`, `dex` |
@@ -92,7 +92,7 @@ Both GET routes take `symbol` in the path and the following options in the query
 | `from`, `to` | latest | Unix seconds. `from` pages forward and takes precedence when both are present. Use `to` with a positive range to page backward. |
 | `strictTo` | `false` | Preserve a near-live `to` as a historical cutoff. For the previous page, use the oldest returned `history[].time` as the next `to` with `strictTo=true`. |
 | `session` | `regular` | `extended` includes available pre-market, regular and post-market intraday bars. Availability varies by symbol. |
-| `adjustment` | `splits` | `dividends` adjusts for both splits and cash dividends. |
+| `adjustment` | `splits` | `dividends` adjusts for both splits and cash dividends. `none` returns unadjusted prices. |
 | `currency` | symbol currency | Convert prices where supported, e.g. `EUR`. Read the resulting currency from `info.currency_id` or `info.currency_code`. |
 | `backadjustment` | enabled if `adjustment=dividends` | Set `true` or `false` explicitly to control roll adjustment on continuous futures. |
 | `replay` | omitted | Positive Unix-second timestamp for a one-time historical snapshot. Use a positive range and omit `from` and `to`. A candle in progress reflects its value at replay time. |
@@ -105,17 +105,25 @@ Standard Japanese candles. Within `data`, `history[]` and the latest `current` c
 { "requests": [ { "symbol": "NASDAQ:NVDA", "timeframe": "5", "session": "extended", "summary": true } ] }
 ```
 
+| Standard OHLCV option | When to send it |
+| --- | --- |
+| `settlement_as_close` | For futures with `info.has_settlement=true`, select settlement (`true`) or last trade (`false`) on daily, weekly or monthly bars. Omit to keep the default. |
+| `unit_id` | Request a supported commodity unit such as `GRM` and check `info.unit_id`. Leave blank options out of the request. Incompatible with `replay`. |
+| `session` | In addition to `regular` and `extended`, supported intraday symbols accept named sessions such as `23h`, `24h`, `premarket`, `postmarket` and `night`. |
+
+Keep both `settlement_as_close` and `unit_id` out of `format=observations` requests. Use literal booleans in JSON batch items.
+
 MCP: `tradingview_get_ohlcv` and `tradingview_get_ohlcv_batch` support 1–5,000 bars and optional `summary`.
 
 ### `GET /api/price/{symbol}` and `POST /api/price/batch`
 
-`type` selects `HeikinAshi` (ordinary default), `Japanese` or `Range`. For `replay`, omit `type` or select `Japanese`. A replay response includes the requested `replay` timestamp. Batch results are in `data.data[]`. Check `success` on each item.
+`type` defaults to `HeikinAshi`. Other values are `Japanese`, `Range`, `Renko`, `LineBreak`, `Kagi` and `PointAndFigure`. Some chart types require provider access. Pass `inputs` as URL-encoded JSON on GET or an object per batch item. For `type=Range`, `inputs={"range":10,"phantomBars":false}` configures the bars, while the outer `range` counts them. [Chart settings](examples/01-price-data.md) For `replay`, omit `type` or select `Japanese`. A replay response includes the requested `replay` timestamp. Batch results are in `data.data[]`. Check `success` on each item.
 
 ```json
 { "requests": [ { "symbol": "BINANCE:BTCUSDT", "timeframe": "1", "range": 3, "replay": 1795065570 } ] }
 ```
 
-MCP: `tradingview_get_price` and `tradingview_get_price_batch` support 1–500 bars. All four MCP candle tools accept `session`. Use REST for `strictTo`, `currency`, `backadjustment` and `replay`.
+MCP: `tradingview_get_price` and `tradingview_get_price_batch` support 1–500 bars. All four MCP candle tools accept `session`. Use REST for `adjustment=none`, `settlement_as_close`, `unit_id`, `strictTo`, `currency`, `backadjustment` and `replay`.
 
 ### `GET /api/price/{symbol}/events`
 
@@ -143,7 +151,7 @@ Single-symbol quotes put the symbol in `data.symbol` and quote fields in `data.d
 |-------|----------|---------|-------|
 | `symbol` (path) | yes | — | |
 | `session` | no | `regular` | `regular`/`extended`/`premarket`/`postmarket` |
-| `fields` | no | `all` | `all` (includes `first_bar_time_1d`, `ntc`/`nch`/`nchp`), `price`, `enhanced` (adds option-contract, bond, DEX identity, ETF scalars), or comma-separated field names. Option chains and ETF holdings are **not** on this endpoint. |
+| `fields` | no | `all` | `all` (includes `first_bar_time_1d`, `ntc`/`nch`/`nchp`), `price`, `enhanced` (adds option-contract, bond, DEX identity, ETF scalars), a single name like `bid`, or a comma-separated list like `lp,lp_time`. Unknown field names can trigger the full preset. Option chains and ETF holdings are **not** on this endpoint. |
 
 `fields=enhanced` on an OPRA contract fills `strike`, `expiration`, `option-type`, `option-style`, `lotsize`, `underlying-symbol`. On an ETF it fills `aum`, `nav`, `expense_ratio` — still not the holdings list. Quote never returns implied volatility, Greeks, or open interest.
 
@@ -218,7 +226,7 @@ Related-asset routes accept `lang` (default `zh`), `start` (default 0) and `coun
 | `.../analyst-recommendations` | analyst ratings & price targets | `analyst_recommendations` |
 | `.../forecast` | analyst / fundamental forecasts | `forecast` |
 | `.../related/bonds` | related bonds; `count` default 24, max 150 | `related_bonds` |
-| `.../related/etfs` | related ETF **tickers**; `count` default 100, max 150. For that fund’s AUM/holdings use `GET /api/etf/{symbol}` | `related_etfs` |
+| `.../related/etfs` | rank `data.items` by `sort_by=MarketValue` (default) or `HoldingWeight`. Use `start` and `count` (default 100, max 150). For the fund’s holdings use `GET /api/etf/{symbol}` | `related_etfs` |
 | `.../enterprise-value` | EV metrics | `enterprise_value` |
 | `.../credit-ratings` | credit ratings | `credit_ratings` |
 | `.../cash-flow` | cash flow analysis | `cash_flow` |
@@ -242,14 +250,17 @@ Examples: `examples/03-market-search.md`
 | Param | Required | Default | Notes |
 |-------|----------|---------|-------|
 | `query` (path) | yes | — | keyword, ISIN, CUSIP, or `EXCHANGE:TICKER` (auto-split into symbol + exchange) |
-| `filter` | no | all types | `stock`, `crypto`, `forex`, `futures`, `index`, `funds`, `bond`, `options` |
+| `filter` | no | all types | `stock`, `crypto`, `forex`, `futures`, `index`, `funds`, `bond`, `options`, `economic`, `undefined` |
+| `start` | no | `0` | Nonnegative result offset. Use `enable_grouping=false` when paging. |
+| `country` | no | — | Restrict to a two-letter code. `sort_by_country` changes priority only. |
+| `sector`, `industry` | no | — | Exact names such as `Electronic Technology` and `Telecommunications Equipment`. |
 | `lang` | no | empty | |
 | `hl` | no | `0` | `0` or `1`; highlight matches. REST only |
 | `exchange` | no | — | ignored if query is already `EXCHANGE:SYMBOL`. REST only |
 | `sort_by_country` | no | — | REST only |
 | `enable_grouping` | no | `false` | REST only |
 
-Read matches from `data.markets[]`, e.g. `id` for the qualified identifier and `logoid` for the logo proxy. `data.count` is the length of the returned list.
+Read matches from `data.markets[]`, e.g. `id` for the qualified identifier and `logoid` for the logo proxy. While `data.symbols_remaining` and `data.count` are positive, increase `start` by `data.count`. Keep the filters fixed.
 
 MCP: `tradingview_search_market` (`query`, `filter`, `lang`, pagination). No `hl` / `exchange` / grouping.
 
@@ -282,7 +293,7 @@ Examples: `examples/04-technical-analysis.md`
 
 ### `GET /api/ta/{symbol}`
 
-Multi-timeframe Buy/Sell/Neutral summary. Response keyed by timeframe: `1`, `5`, `15`, `60`, `120`, `240`, `1D`, `1W`, `1M`.
+Omit `interval` for the nine default ratings or send one interval such as `30`. Both TA routes accept `minute_aliases` as described below. Default keys under `data` are `1`, `5`, `15`, `60`, `120`, `240`, `1D`, `1W`, `1M`.
 
 ### `GET /api/ta/{symbol}/indicators`
 
@@ -290,6 +301,7 @@ Detailed indicator values (RSI, MACD, SMA/EMA, Stochastic, pivot points, etc.).
 
 | Param | Required | Default | Notes |
 |-------|----------|---------|-------|
+| `fields` | no | all 81 | Exact comma-separated names such as `RSI,MACD.macd,ADX+DI`. Encode `+` as `%2B`. Leave out interval suffixes such as `\|60`. |
 | `interval` | no | `1D` | Numeric minutes including `30`, hour aliases `1h`, `2h`, `4h`, or `1D`, `1W`, `1M`. |
 | `minute_aliases` | no | `false` | With `true`, lowercase `1m`, `5m`, `15m` and `30m` mean minutes. With the default, `1m` means monthly. Uppercase `1M` always means monthly. |
 
@@ -305,10 +317,11 @@ Common query params for all list endpoints:
 
 | Param | Required | Default | Notes |
 |-------|----------|---------|-------|
-| `symbol` | no | — | filter by `EXCHANGE:TICKER` |
+| `symbol` | no | — | One or more qualified symbols. Repeat the key or use a comma-separated list. |
+| `provider` | no | — | One or more provider IDs such as `reuters,marketbeat`. Read `provider.id` in headline rows. |
 | `lang` | no | `en` | from `/api/metadata/languages` |
 | `market_country` | no | — | country code e.g. `US`, `CN` |
-| `sector` | no | — | REST only; extra query keys are forwarded as filters. MCP news has no `sector`. |
+| `sector` | no | — | General `/api/news` route. Use REST. |
 
 | Endpoint | Category |
 |----------|----------|
@@ -340,8 +353,8 @@ Examples: `examples/13-ideas.md`
 |----------|--------|
 | `GET /api/ideas/hot` | `page` (default 1), `lang` (default `en`) |
 | `GET /api/ideas/editors-picks` | `page`, `lang` |
-| `GET /api/ideas/{symbol}/minds` | symbol in path, `lang` |
-| `GET /api/ideas/list/{symbol}` | `page`, `per_page` (default 20), `lang` |
+| `GET /api/ideas/{symbol}/minds` | `lang`, `c`. Omit `c` at first. Pass top-level `next_cursor` unchanged on the next page for this symbol and language. Stop at `null`. |
+| `GET /api/ideas/list/{symbol}` | `page`, `per_page` (default 20), `lang`, `sort` (`recent`, `latest_popular`, `week_popular`, `picked_time`), `type` (`trade`, `education`, `all`), `is_video` (`true` or `false`, omit for both) |
 | `GET /api/ideas/{imageUrl}` | idea detail; `imageUrl` is the `image_url` id from list results (e.g. `LfKFTY2N`) |
 
 The MCP tool for symbol ideas caps `per_page` at 100. MCP: `tradingview_get_ideas_hot`, `tradingview_get_ideas_editors_picks`, `tradingview_get_minds`, `tradingview_get_ideas_by_symbol`, `tradingview_get_idea_detail` (`image_url`).
@@ -442,7 +455,9 @@ MCP: `tradingview_get_symbol_data` and `tradingview_get_symbol_data_batch` take 
 | `range` | `[0, 100]` | `[start, endExclusive]`, max 500 per page |
 | `preset_fields` | — | string or array, ids from `/presets` |
 | `fields` / `extra_fields` | — | extra column ids |
-| `filters` | `{}` | see syntax below |
+| `filters` | `{}` | For stocks, `index` accepts one ID or an array, e.g. `["SYML:SP;SPX","SYML:NASDAQ;NDX"]`. Preserve `is_primary: false` for secondary listings. |
+| `filter2` | — | Additional `and` or `or` group for stock, ETF, crypto, CEX and DEX. Use `operands` with `expression` or nested `operation`, up to four levels and 50 expressions. Keep stock index membership under `filters.index`. |
+| `price_conversion` | — | Stock or ETF financials, e.g. `{"to_currency":"eur"}`. Verify `fundamental_currency_code`. The quote currency remains unchanged. Also supported for exact stock-scan symbol lookups, where `filter2` is unavailable. |
 | `sort` | per-route | Example: `{"sortBy":"volume","sortOrder":"asc"}`. Use `desc` for descending order. |
 
 Filter value forms:
@@ -505,7 +520,7 @@ MCP: `tradingview_get_economic_symbols` and `tradingview_get_economic_data`. The
 
 Examples: `examples/08-calendar.md`
 
-All four routes require `from` and `to` in Unix **seconds**, with `to > from` and a maximum window of 40 days. Invalid time bounds return HTTP 200 with `success: false`. Invalid new filters on the earnings, revenue or economic route return HTTP 400.
+All four routes require `from` and `to` in Unix **seconds**, with `to >= from` and a maximum window of 40 days. Invalid time bounds return HTTP 200 with `success: false`. Invalid new filters on the earnings, revenue or economic route return HTTP 400.
 
 | Endpoint | Purpose | `market` param |
 |----------|---------|----------------|
@@ -516,7 +531,9 @@ All four routes require `from` and `to` in Unix **seconds**, with `to > from` an
 
 `market` values from `GET /api/metadata/markets`.
 
-On the earnings and revenue routes, `symbols` accepts up to 50 comma-separated identifiers across markets and takes precedence over `market`. `limit` optionally selects 1–200 symbol rows. Read rows from `data.data` and the count before truncation from `data.totalCount`.
+On the earnings and revenue routes, `symbols` accepts up to 50 comma-separated identifiers across markets and takes precedence over `market`. For pagination, set `limit` to 1–200 and `offset` to the number of rows already read. Advance by `data.data.length` until reaching `data.totalCount`. Stop on an empty page. An explicit offset requires a limit.
+
+Earnings, dividends and IPOs support `sort_by`, `sort_order` (`asc` or `desc`), `lang` and `columns`. The default sort is ascending by `logoid` for earnings and dividends or `ipo_offer_time` for IPOs. Check each calendar’s response row schema in [OpenAPI](openapi.json) and the [calendar examples](examples/08-calendar.md). Omit `rank` and `symbol` because both are always included. For translated sectors use `lang=zh_CN&columns=name,sector.tr`. IPOs accept `preset=ipo_calendar` (default) or `preset=none` and have no offset pagination.
 
 On the economic route, `countries` takes comma-separated two-letter codes (e.g. `US,JP`) and overrides `market`. Filter by `currencies` (e.g. `USD,JPY`), `category` (e.g. `prices` or `labor`), and `min_importance` (`-1` all, `0` medium and high, `1` high). Events are in `data.result` when supplied by the provider.
 
@@ -553,12 +570,14 @@ Use this endpoint when an MCP client needs a JWT. A Console API key accepts an e
 
 Examples: `examples/11-websocket.md`
 
-Streaming host is `ws.tradingviewapi.com`, not the REST host.
+Both transports run on `ws.tradingviewapi.com`. Standard quote and candle subscriptions take `session=regular` (default) or `extended`. Use different subscription IDs for different settings. Check actual updates after subscribing.
+
+For candle streams, pass `adjustment` (`splits` by default, `dividends` or `none`), `currency` and `backadjustment`. The rollover flag defaults to true with dividend adjustment and false otherwise. WebSocket uses a JSON boolean. SSE uses query strings. Keep `unit_id` and `settlement_as_close` on REST OHLCV.
 
 ### SSE: `GET https://ws.tradingviewapi.com/sse/stream?token=<jwt>&symbols=SYM1,SYM2&type={quote|price}`
 
 - Auth: JWT from `/api/token/generate` as `?token=` (required for `EventSource`)
-- `type=quote` (default) accepts `fields=all` (default), `price`, `enhanced`, or a case-sensitive list such as `lp,lp_time`. Unsupported lists fall back to `all`. Check `fields` in the `connected` event. Quote streams ignore `timeframe`.
+- `type=quote` (default) accepts `fields=all` (default), `price`, `enhanced`, one field or a case-sensitive list such as `lp,lp_time`. Unsupported lists fall back to `all`. Check `fields` in the `connected` event. Quote streams ignore `timeframe`.
 - `type=price` accepts one `timeframe` per connection (`1`, `5`, `15`, `30`, `60`, `240`, `D`, `W`, `M`). The default is `5`. All symbols on the connection share that resolution. The price stream has no fixed symbol-count cap. Price streams ignore `fields`.
 - Subscribe to `fields=volume` for volume-only changes. After the initial snapshot, presets watch changes to `lp`, `lp_time`, `bid` or `ask` among their returned fields. Custom field lists watch every selected field. The stream may coalesce intermediate updates.
 - For quote freshness, read upstream trade time from `data.lp_time` (seconds, when selected) and server receipt time from `receivedAt` (milliseconds). `sentAt` is the server write time. Periodic replays set `replayed: true` and keep the original `receivedAt`. The initial `connected.snapshotIntervalMs` gives the configured replay cadence.
@@ -572,9 +591,9 @@ Client → server messages (JSON `{ "action": ... }`):
 |--------|--------|---------|
 | `ping` | — | heartbeat |
 | `status` | — | list subscriptions |
-| `subscribe` | `symbol`, `timeframe?` (default `5`), `range?`, `type?`, `inputs?`, `indicators?` | candle/indicator stream |
+| `subscribe` | `symbol`, `id?`, `timeframe?` (default `5`), `range?`, `type?`, `inputs?`, `indicators?`, `session?`, `adjustment?`, `currency?`, `backadjustment?` | candle/indicator stream |
 | `unsubscribe` | `id?` | cancel |
-| `subscribe_quote` | `symbols` (≤10), `fields?` (`all`, `price` or `enhanced`) | quote stream |
+| `subscribe_quote` | `symbols` (≤10), `id?`, `session?`, `fields?` (preset, single field or comma-separated list) | quote stream |
 | `unsubscribe_quote` | `id` | cancel a quote subscription and receive `quote_unsubscribed` |
 | `subscribe_quote_fast` | `symbol` | fast quote |
 

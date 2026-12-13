@@ -41,6 +41,117 @@
         "name": "x-rapidapi-host",
         "description": "RapidAPI host header. Use tradingview-data1.p.rapidapi.com with the RapidAPI server."
       }
+    },
+    "schemas": {
+      "ScreenerFilter2": {
+        "type": "object",
+        "description": "An AND/OR group applied together with filters and the built-in asset constraints. Maximum 4 group levels and 50 expressions. Stock index membership belongs in filters.index. Cannot be used with exact symbols.",
+        "required": [
+          "operator",
+          "operands"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "operator": {
+            "type": "string",
+            "enum": [
+              "and",
+              "or"
+            ]
+          },
+          "operands": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "required": [
+                    "expression"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "expression": {
+                      "type": "object",
+                      "required": [
+                        "left",
+                        "operation"
+                      ],
+                      "properties": {
+                        "left": {
+                          "type": "string"
+                        },
+                        "operation": {
+                          "type": "string"
+                        },
+                        "right": {
+                          "description": "Scalar or non-empty array of scalars. Omit for empty or nempty."
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "operation"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "operation": {
+                      "$ref": "#/components/schemas/ScreenerFilter2"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "example": {
+          "operator": "or",
+          "operands": [
+            {
+              "expression": {
+                "left": "close",
+                "operation": "greater",
+                "right": 100
+              }
+            },
+            {
+              "expression": {
+                "left": "close",
+                "operation": "less",
+                "right": 10
+              }
+            }
+          ]
+        }
+      },
+      "ScreenerPriceConversion": {
+        "type": "object",
+        "description": "Convert financial values such as market capitalization or ETF assets. Close and quote currency remain unchanged. Request fundamental_currency_code to see the applied currency. Also available with exact symbols.",
+        "required": [
+          "to_currency"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "to_currency": {
+            "type": "string",
+            "enum": [
+              "usd",
+              "eur",
+              "jpy",
+              "gbp",
+              "aud",
+              "cad",
+              "chf",
+              "cny"
+            ],
+            "example": "eur"
+          }
+        }
+      }
     }
   },
   "security": [
@@ -59,7 +170,7 @@
           "Economic Calendar"
         ],
         "summary": "Get economic calendar events",
-        "description": "Get economic events using required from/to Unix seconds, retaining the 40-day limit. Optional countries takes precedence over market; omitting both selects all countries. Currency, category and minimum-importance filters are optional. The response retains the existing success/data/msg envelope and upstream status/result/total fields without echoing query parameters. If filtering an event list with a numeric total, total becomes the number of matching received events. Original requests keep their defaults, payloads and error behavior; invalid new filters return HTTP 400. Historical and forward coverage depends on the provider.",
+        "description": "Get economic events using required from/to Unix seconds for up to 40 days. The countries parameter takes precedence over market. Omit both to select all countries. Currency and minimum importance narrow the provider query. The API retrieves remaining events when the provider reports a truncated list, then applies all filters including category. If it cannot retrieve the reported total, the request fails. Invalid filters return HTTP 400. Historical and forward coverage depends on the provider.",
         "parameters": [
           {
             "name": "from",
@@ -360,17 +471,17 @@
           {
             "lang": "curl",
             "label": "cURL",
-            "source": "curl --request GET \\\n  --url 'https://tradingview-data1.p.rapidapi.com/api/calendar/economic?from=1738368000&to=1738972800' \\\n  --header 'x-rapidapi-host: tradingview-data1.p.rapidapi.com' \\\n  --header 'x-rapidapi-key: YOUR_RAPIDAPI_KEY'"
+            "source": "curl --request GET \\\n  --url 'https://tradingview-data1.p.rapidapi.com/api/calendar/economic?from=1776643200&to=1777334400' \\\n  --header 'x-rapidapi-host: tradingview-data1.p.rapidapi.com' \\\n  --header 'x-rapidapi-key: YOUR_RAPIDAPI_KEY'"
           },
           {
             "lang": "javascript",
             "label": "JavaScript",
-            "source": "const params = new URLSearchParams({ from: '1738368000', to: '1738972800' });\nconst response = await fetch(`https://tradingview-data1.p.rapidapi.com/api/calendar/economic?${params}`, {\n  method: 'GET',\n  headers: {\n    'x-rapidapi-host': 'tradingview-data1.p.rapidapi.com',\n    'x-rapidapi-key': 'YOUR_RAPIDAPI_KEY'\n  }\n});\nconst data = await response.json();\nconsole.log(data);"
+            "source": "const params = new URLSearchParams({ from: '1776643200', to: '1777334400' });\nconst response = await fetch(`https://tradingview-data1.p.rapidapi.com/api/calendar/economic?${params}`, {\n  method: 'GET',\n  headers: {\n    'x-rapidapi-host': 'tradingview-data1.p.rapidapi.com',\n    'x-rapidapi-key': 'YOUR_RAPIDAPI_KEY'\n  }\n});\nconst data = await response.json();\nconsole.log(data);"
           },
           {
             "lang": "python",
             "label": "Python",
-            "source": "import requests\n\nurl = \"https://tradingview-data1.p.rapidapi.com/api/calendar/economic\"\nparams = {\"from\": 1738368000, \"to\": 1738972800}\nheaders = {\n    \"x-rapidapi-host\": \"tradingview-data1.p.rapidapi.com\",\n    \"x-rapidapi-key\": \"YOUR_RAPIDAPI_KEY\"\n}\nresponse = requests.get(url, params=params, headers=headers)\nprint(response.json())"
+            "source": "import requests\n\nurl = \"https://tradingview-data1.p.rapidapi.com/api/calendar/economic\"\nparams = {\"from\": 1776643200, \"to\": 1777334400}\nheaders = {\n    \"x-rapidapi-host\": \"tradingview-data1.p.rapidapi.com\",\n    \"x-rapidapi-key\": \"YOUR_RAPIDAPI_KEY\"\n}\nresponse = requests.get(url, params=params, headers=headers)\nprint(response.json())"
           }
         ],
         "operationId": "getEconomicCalendar"
@@ -432,6 +543,87 @@
               "maximum": 200
             },
             "description": "Optional limit on returned symbol rows, not event rows. Omit to preserve the original range. totalCount remains the upstream matching-symbol total."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Number of sorted symbol rows to skip. Requires limit when supplied. The first returned rank is offset + 1, or 1 when omitted. An offset above totalCount returns HTTP 400."
+          },
+          {
+            "name": "sort_by",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "logoid",
+                "name",
+                "market_cap_basic",
+                "earnings_release_date",
+                "earnings_release_next_date"
+              ],
+              "default": "logoid"
+            },
+            "description": "Sort by a symbol field. Either the recent or next earnings date may match the requested window. Sorting uses the selected field even if that date falls outside the window."
+          },
+          {
+            "name": "sort_order",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "asc"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language for translated fields ending in .tr. Other fields may remain unchanged. Unsupported translations may fall back to English.",
+            "schema": {
+              "type": "string",
+              "default": "en",
+              "enum": [
+                "en",
+                "zh_CN",
+                "zh_TW",
+                "zh",
+                "zh-CN",
+                "zh-TW",
+                "zh-Hans",
+                "zh-Hant",
+                "de",
+                "fr",
+                "es",
+                "it",
+                "pl",
+                "tr",
+                "ru",
+                "pt",
+                "id",
+                "ms",
+                "th",
+                "vi",
+                "ja",
+                "ko",
+                "ar",
+                "he"
+              ]
+            }
+          },
+          {
+            "name": "columns",
+            "in": "query",
+            "description": "Select distinct comma-separated field names from this calendar's row schema, excluding symbol and rank which are always returned. Omit for the original fields. Optional fields include sector, sector.tr, industry, industry.tr, country, country.tr, currency, close and market_cap_basic.",
+            "schema": {
+              "type": "string",
+              "example": "name,sector.tr,country.tr"
+            }
           }
         ],
         "responses": {
@@ -599,6 +791,38 @@
                                 "type": "string",
                                 "description": "Exchange code",
                                 "example": "NYSE"
+                              },
+                              "sector": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "sector.tr": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "industry": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "industry.tr": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "country": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "country.tr": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "currency": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "close": {
+                                "type": "number",
+                                "nullable": true
                               }
                             }
                           }
@@ -722,7 +946,25 @@
           "500": {
             "description": "Server error"
           }
-        }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "curl",
+            "label": "cURL",
+            "source": "curl --request GET \\\n  --url 'https://api.tradingviewapi.com/api/calendar/earnings?from=1776643200&to=1777334400' \\\n  --header 'Authorization: Bearer YOUR_API_KEY'"
+          },
+          {
+            "lang": "javascript",
+            "label": "JavaScript",
+            "source": "const response = await fetch('https://api.tradingviewapi.com/api/calendar/earnings?from=1776643200&to=1777334400', {\n  method: 'GET',\n  headers: {\n    'Authorization': 'Bearer YOUR_API_KEY'\n  }\n});\nconsole.log(await response.json());"
+          },
+          {
+            "lang": "python",
+            "label": "Python",
+            "source": "import requests\n\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\"\n}\nresponse = requests.get(\"https://api.tradingviewapi.com/api/calendar/earnings?from=1776643200&to=1777334400\", headers=headers)\nprint(response.json())"
+          }
+        ],
+        "operationId": "getEarningsCalendar"
       }
     },
     "/api/calendar/revenue": {
@@ -781,6 +1023,87 @@
               "maximum": 200
             },
             "description": "Optional limit on returned symbol rows, not event rows. Omit to preserve the original range. totalCount remains the upstream matching-symbol total."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Number of sorted symbol rows to skip. Requires limit when supplied. The first returned rank is offset + 1, or 1 when omitted. An offset above totalCount returns HTTP 400."
+          },
+          {
+            "name": "sort_by",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "logoid",
+                "name",
+                "dividends_yield",
+                "dividend_ex_date_recent",
+                "dividend_ex_date_upcoming"
+              ],
+              "default": "logoid"
+            },
+            "description": "Sort by a symbol field. Either the recent or upcoming ex-dividend date may match the requested window. Sorting uses the selected field even if that date falls outside the window."
+          },
+          {
+            "name": "sort_order",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "asc"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language for translated fields ending in .tr. Other fields may remain unchanged. Unsupported translations may fall back to English.",
+            "schema": {
+              "type": "string",
+              "default": "en",
+              "enum": [
+                "en",
+                "zh_CN",
+                "zh_TW",
+                "zh",
+                "zh-CN",
+                "zh-TW",
+                "zh-Hans",
+                "zh-Hant",
+                "de",
+                "fr",
+                "es",
+                "it",
+                "pl",
+                "tr",
+                "ru",
+                "pt",
+                "id",
+                "ms",
+                "th",
+                "vi",
+                "ja",
+                "ko",
+                "ar",
+                "he"
+              ]
+            }
+          },
+          {
+            "name": "columns",
+            "in": "query",
+            "description": "Select distinct comma-separated field names from this calendar's row schema, excluding symbol and rank which are always returned. Omit for the original fields. Optional fields include sector, sector.tr, industry, industry.tr, country, country.tr, currency, close and market_cap_basic.",
+            "schema": {
+              "type": "string",
+              "example": "name,sector.tr,country.tr"
+            }
           }
         ],
         "responses": {
@@ -898,6 +1221,42 @@
                                 "type": "string",
                                 "description": "Exchange code",
                                 "example": "NYSE"
+                              },
+                              "sector": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "sector.tr": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "industry": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "industry.tr": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "country": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "country.tr": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "currency": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "close": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "market_cap_basic": {
+                                "type": "number",
+                                "nullable": true
                               }
                             }
                           }
@@ -991,7 +1350,25 @@
           "500": {
             "description": "Server error"
           }
-        }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "curl",
+            "label": "cURL",
+            "source": "curl --request GET \\\n  --url 'https://api.tradingviewapi.com/api/calendar/revenue?from=1776643200&to=1777334400' \\\n  --header 'Authorization: Bearer YOUR_API_KEY'"
+          },
+          {
+            "lang": "javascript",
+            "label": "JavaScript",
+            "source": "const response = await fetch('https://api.tradingviewapi.com/api/calendar/revenue?from=1776643200&to=1777334400', {\n  method: 'GET',\n  headers: {\n    'Authorization': 'Bearer YOUR_API_KEY'\n  }\n});\nconsole.log(await response.json());"
+          },
+          {
+            "lang": "python",
+            "label": "Python",
+            "source": "import requests\n\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\"\n}\nresponse = requests.get(\"https://api.tradingviewapi.com/api/calendar/revenue?from=1776643200&to=1777334400\", headers=headers)\nprint(response.json())"
+          }
+        ],
+        "operationId": "getDividendsCalendar"
       }
     },
     "/api/calendar/ipo": {
@@ -1031,6 +1408,92 @@
               "type": "string",
               "default": "america",
               "example": "america,china"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language for translated fields ending in .tr. Other fields may remain unchanged. Unsupported translations may fall back to English.",
+            "schema": {
+              "type": "string",
+              "default": "en",
+              "enum": [
+                "en",
+                "zh_CN",
+                "zh_TW",
+                "zh",
+                "zh-CN",
+                "zh-TW",
+                "zh-Hans",
+                "zh-Hant",
+                "de",
+                "fr",
+                "es",
+                "it",
+                "pl",
+                "tr",
+                "ru",
+                "pt",
+                "id",
+                "ms",
+                "th",
+                "vi",
+                "ja",
+                "ko",
+                "ar",
+                "he"
+              ]
+            }
+          },
+          {
+            "name": "columns",
+            "in": "query",
+            "description": "Select distinct comma-separated field names from this calendar's row schema, excluding symbol and rank which are always returned. Omit for the original fields. Optional fields include sector, sector.tr, industry, industry.tr, country, country.tr, currency, close and market_cap_basic.",
+            "schema": {
+              "type": "string",
+              "example": "name,ipo_offer_status.tr,ipo_offer_time"
+            }
+          },
+          {
+            "name": "sort_by",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ipo_offer_time",
+                "name",
+                "ipo_offer_price_usd",
+                "ipo_offered_shares",
+                "ipo_deal_amount_usd",
+                "ipo_market_cap_usd"
+              ],
+              "default": "ipo_offer_time"
+            },
+            "description": "Sort the matching IPO rows even if the sort field is omitted from columns."
+          },
+          {
+            "name": "sort_order",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "asc"
+            }
+          },
+          {
+            "name": "preset",
+            "in": "query",
+            "description": "Defaults to the provider's ipo_calendar preset. The API alias none omits the upstream preset while keeping the date and market filters, which may include additional listings.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ipo_calendar",
+                "none"
+              ],
+              "default": "ipo_calendar"
             }
           }
         ],
@@ -1154,6 +1617,42 @@
                                 "type": "string",
                                 "description": "Data source logo ID",
                                 "example": "source/NASDAQ"
+                              },
+                              "sector": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "sector.tr": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "industry": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "industry.tr": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "country": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "country.tr": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "currency": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "close": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "market_cap_basic": {
+                                "type": "number",
+                                "nullable": true
                               }
                             }
                           }
@@ -1253,7 +1752,25 @@
           "500": {
             "description": "Server error"
           }
-        }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "curl",
+            "label": "cURL",
+            "source": "curl --request GET \\\n  --url 'https://api.tradingviewapi.com/api/calendar/ipo?from=1776643200&to=1777334400' \\\n  --header 'Authorization: Bearer YOUR_API_KEY'"
+          },
+          {
+            "lang": "javascript",
+            "label": "JavaScript",
+            "source": "const response = await fetch('https://api.tradingviewapi.com/api/calendar/ipo?from=1776643200&to=1777334400', {\n  method: 'GET',\n  headers: {\n    'Authorization': 'Bearer YOUR_API_KEY'\n  }\n});\nconsole.log(await response.json());"
+          },
+          {
+            "lang": "python",
+            "label": "Python",
+            "source": "import requests\n\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\"\n}\nresponse = requests.get(\"https://api.tradingviewapi.com/api/calendar/ipo?from=1776643200&to=1777334400\", headers=headers)\nprint(response.json())"
+          }
+        ],
+        "operationId": "getIpoCalendar"
       }
     },
     "/api/etf/{symbol}": {
@@ -2125,7 +2642,7 @@
           "Community Ideas"
         ],
         "summary": "Get stock minds",
-        "description": "Get TradingView minds list for a specific stock",
+        "description": "Omit c for the first page of discussions. To continue, pass next_cursor as c with the same symbol and language.",
         "parameters": [
           {
             "name": "symbol",
@@ -2145,6 +2662,14 @@
               "type": "string",
               "default": "en",
               "example": "en"
+            }
+          },
+          {
+            "name": "c",
+            "in": "query",
+            "description": "Opaque token from next_cursor on the previous page. Supply only the token.",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -2208,6 +2733,11 @@
                           }
                         }
                       }
+                    },
+                    "next_cursor": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Token for the next page, or null at the end."
                     },
                     "msg": {
                       "type": "string",
@@ -2385,6 +2915,9 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid cursor"
+          },
           "500": {
             "description": "Server error"
           }
@@ -2445,6 +2978,41 @@
               "type": "integer",
               "default": 20,
               "example": 20
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sort by recency, recent popularity, weekly popularity or editor selection time.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "recent",
+                "latest_popular",
+                "week_popular",
+                "picked_time"
+              ]
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "Filter by trading ideas, educational posts or both.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "trade",
+                "education",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "is_video",
+            "in": "query",
+            "description": "Use true for videos, false for non-video ideas, or omit for both.",
+            "schema": {
+              "type": "boolean"
             }
           },
           {
@@ -2771,6 +3339,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid filters or page for a filtered request"
           },
           "500": {
             "description": "Server error"
@@ -14218,6 +14789,19 @@
               "default": 100,
               "maximum": 150
             }
+          },
+          {
+            "name": "sort_by",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "MarketValue",
+                "HoldingWeight"
+              ],
+              "default": "MarketValue"
+            },
+            "description": "Sort descending by the market value of the holding or its weight in each ETF portfolio."
           }
         ],
         "responses": {
@@ -14254,10 +14838,31 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid ETF sort field"
+          },
           "500": {
             "description": "Related ETF query failed"
           }
-        }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "curl",
+            "label": "cURL",
+            "source": "curl --request GET \\\n  --url 'https://api.tradingviewapi.com/api/market-data/SSE:601398/related/etfs' \\\n  --header 'Authorization: Bearer YOUR_API_KEY'"
+          },
+          {
+            "lang": "javascript",
+            "label": "JavaScript",
+            "source": "const response = await fetch('https://api.tradingviewapi.com/api/market-data/SSE:601398/related/etfs', {\n  method: 'GET',\n  headers: {\n    'Authorization': 'Bearer YOUR_API_KEY'\n  }\n});\nconsole.log(await response.json());"
+          },
+          {
+            "lang": "python",
+            "label": "Python",
+            "source": "import requests\n\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\"\n}\nresponse = requests.get(\"https://api.tradingviewapi.com/api/market-data/SSE:601398/related/etfs\", headers=headers)\nprint(response.json())"
+          }
+        ],
+        "operationId": "getRelatedEtfs"
       }
     },
     "/api/market-data/{symbol}/enterprise-value": {
@@ -15254,12 +15859,21 @@
           "News"
         ],
         "summary": "Get news list",
-        "description": "Get financial news list. Filter by symbol, language, market, country, and optional sector.",
+        "description": "Get financial news by symbol, provider, language, market, country or sector. Multiple providers and symbols are sorted and deduplicated before filtering.",
         "parameters": [
+          {
+            "name": "provider",
+            "in": "query",
+            "description": "One or more provider IDs, comma-separated or repeated.",
+            "schema": {
+              "type": "string",
+              "example": "marketbeat,reuters"
+            }
+          },
           {
             "name": "symbol",
             "in": "query",
-            "description": "Trading pair symbol (optional)",
+            "description": "One or more symbols, comma-separated or repeated.",
             "schema": {
               "type": "string",
               "example": "NASDAQ:AAPL"
@@ -15522,9 +16136,18 @@
         "description": "Get bond market news list",
         "parameters": [
           {
+            "name": "provider",
+            "in": "query",
+            "description": "One or more provider IDs, comma-separated or repeated.",
+            "schema": {
+              "type": "string",
+              "example": "marketbeat,reuters"
+            }
+          },
+          {
             "name": "symbol",
             "in": "query",
-            "description": "Trading pair symbol (optional)",
+            "description": "One or more symbols, comma-separated or repeated.",
             "schema": {
               "type": "string"
             }
@@ -15689,9 +16312,18 @@
         "description": "Get cryptocurrency market news list",
         "parameters": [
           {
+            "name": "provider",
+            "in": "query",
+            "description": "One or more provider IDs, comma-separated or repeated.",
+            "schema": {
+              "type": "string",
+              "example": "marketbeat,reuters"
+            }
+          },
+          {
             "name": "symbol",
             "in": "query",
-            "description": "Trading pair symbol (optional)",
+            "description": "One or more symbols, comma-separated or repeated.",
             "schema": {
               "type": "string"
             }
@@ -15848,9 +16480,18 @@
         "description": "Get economic news list",
         "parameters": [
           {
+            "name": "provider",
+            "in": "query",
+            "description": "One or more provider IDs, comma-separated or repeated.",
+            "schema": {
+              "type": "string",
+              "example": "marketbeat,reuters"
+            }
+          },
+          {
             "name": "symbol",
             "in": "query",
-            "description": "Trading pair symbol (optional)",
+            "description": "One or more symbols, comma-separated or repeated.",
             "schema": {
               "type": "string"
             }
@@ -15999,9 +16640,18 @@
         "description": "Get ETF market news list",
         "parameters": [
           {
+            "name": "provider",
+            "in": "query",
+            "description": "One or more provider IDs, comma-separated or repeated.",
+            "schema": {
+              "type": "string",
+              "example": "marketbeat,reuters"
+            }
+          },
+          {
             "name": "symbol",
             "in": "query",
-            "description": "Trading pair symbol (optional)",
+            "description": "One or more symbols, comma-separated or repeated.",
             "schema": {
               "type": "string"
             }
@@ -16156,9 +16806,18 @@
         "description": "Get forex market news list",
         "parameters": [
           {
+            "name": "provider",
+            "in": "query",
+            "description": "One or more provider IDs, comma-separated or repeated.",
+            "schema": {
+              "type": "string",
+              "example": "marketbeat,reuters"
+            }
+          },
+          {
             "name": "symbol",
             "in": "query",
-            "description": "Trading pair symbol (optional)",
+            "description": "One or more symbols, comma-separated or repeated.",
             "schema": {
               "type": "string"
             }
@@ -16284,9 +16943,18 @@
         "description": "Get futures market news list",
         "parameters": [
           {
+            "name": "provider",
+            "in": "query",
+            "description": "One or more provider IDs, comma-separated or repeated.",
+            "schema": {
+              "type": "string",
+              "example": "marketbeat,reuters"
+            }
+          },
+          {
             "name": "symbol",
             "in": "query",
-            "description": "Trading pair symbol (optional)",
+            "description": "One or more symbols, comma-separated or repeated.",
             "schema": {
               "type": "string"
             }
@@ -16444,9 +17112,18 @@
         "description": "Get index market news list",
         "parameters": [
           {
+            "name": "provider",
+            "in": "query",
+            "description": "One or more provider IDs, comma-separated or repeated.",
+            "schema": {
+              "type": "string",
+              "example": "marketbeat,reuters"
+            }
+          },
+          {
             "name": "symbol",
             "in": "query",
-            "description": "Trading pair symbol (optional)",
+            "description": "One or more symbols, comma-separated or repeated.",
             "schema": {
               "type": "string"
             }
@@ -16600,9 +17277,18 @@
         "description": "Get stock market news list",
         "parameters": [
           {
+            "name": "provider",
+            "in": "query",
+            "description": "One or more provider IDs, comma-separated or repeated.",
+            "schema": {
+              "type": "string",
+              "example": "marketbeat,reuters"
+            }
+          },
+          {
             "name": "symbol",
             "in": "query",
-            "description": "Trading pair symbol (optional)",
+            "description": "One or more symbols, comma-separated or repeated.",
             "schema": {
               "type": "string",
               "example": "NASDAQ:AAPL"
@@ -17022,7 +17708,7 @@
             "description": "Trading pair symbol",
             "schema": {
               "type": "string",
-              "example": "BINANCE:BTCUSDT"
+              "example": "NASDAQ:AAPL"
             }
           },
           {
@@ -17086,15 +17772,28 @@
           {
             "name": "type",
             "in": "query",
-            "description": "Chart candle type. Supported values: Japanese, HeikinAshi, Range. Omit for HeikinAshi; use Japanese or an empty value for default Japanese candles.",
+            "description": "Omit for HeikinAshi. Japanese or an empty value selects standard candles. Renko, LineBreak, Kagi and PointAndFigure require appropriate provider permissions.",
             "schema": {
               "type": "string",
               "example": "HeikinAshi",
               "enum": [
                 "Japanese",
                 "HeikinAshi",
-                "Range"
+                "Range",
+                "Renko",
+                "LineBreak",
+                "Kagi",
+                "PointAndFigure"
               ]
+            }
+          },
+          {
+            "name": "inputs",
+            "in": "query",
+            "description": "JSON object for the selected chart type. Range accepts a positive integer range (bar size) and boolean phantomBars. The outer range is the number of bars. See the Price batch inputs schema for other chart types.",
+            "schema": {
+              "type": "string",
+              "example": "{\"range\":10,\"phantomBars\":false}"
             }
           },
           {
@@ -17113,12 +17812,13 @@
           {
             "name": "adjustment",
             "in": "query",
-            "description": "Price adjustment mode. `splits` (default) adjusts for splits. `dividends` adjusts for splits and cash dividends.",
+            "description": "Price adjustment mode. `splits` (default) adjusts for splits. `dividends` adjusts for splits and cash dividends. `none` leaves prices unadjusted, so splits may cause jumps.",
             "schema": {
               "type": "string",
               "enum": [
                 "splits",
-                "dividends"
+                "dividends",
+                "none"
               ],
               "default": "splits",
               "example": "splits"
@@ -17657,12 +18357,78 @@
                         "type": {
                           "type": "string",
                           "example": "HeikinAshi",
-                          "description": "Chart candle type. Supported values: Japanese, HeikinAshi, Range. Omit for HeikinAshi; use Japanese or an empty value for default Japanese candles.",
+                          "description": "Omit for HeikinAshi. Japanese or an empty value selects standard candles. Renko, LineBreak, Kagi and PointAndFigure require appropriate provider permissions.",
                           "enum": [
                             "Japanese",
                             "HeikinAshi",
-                            "Range"
+                            "Range",
+                            "Renko",
+                            "LineBreak",
+                            "Kagi",
+                            "PointAndFigure"
                           ]
+                        },
+                        "inputs": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "description": "Range accepts range and phantomBars. Renko accepts atrLength, source, style, boxSize, sources and wicks. LineBreak accepts lb and source. Kagi accepts atrLength, source, style and reversalAmount. PointAndFigure accepts atrLength, style, boxSize, reversalAmount, sources and oneStepBackBuilding.",
+                          "properties": {
+                            "range": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "description": "Bar size for Range charts. The outer range is the number of bars."
+                            },
+                            "phantomBars": {
+                              "type": "boolean"
+                            },
+                            "atrLength": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "open",
+                                "high",
+                                "low",
+                                "close",
+                                "hl2",
+                                "hlc3",
+                                "ohlc4"
+                              ]
+                            },
+                            "style": {
+                              "type": "string"
+                            },
+                            "boxSize": {
+                              "type": "number",
+                              "minimum": 0,
+                              "exclusiveMinimum": true
+                            },
+                            "reversalAmount": {
+                              "type": "number",
+                              "minimum": 0,
+                              "exclusiveMinimum": true,
+                              "description": "Must be an integer for PointAndFigure."
+                            },
+                            "sources": {
+                              "type": "string"
+                            },
+                            "wicks": {
+                              "type": "boolean"
+                            },
+                            "lb": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "oneStepBackBuilding": {
+                              "type": "boolean"
+                            }
+                          },
+                          "example": {
+                            "range": 10,
+                            "phantomBars": false
+                          }
                         },
                         "session": {
                           "type": "string",
@@ -17677,11 +18443,12 @@
                           "type": "string",
                           "enum": [
                             "splits",
-                            "dividends"
+                            "dividends",
+                            "none"
                           ],
                           "default": "splits",
                           "example": "splits",
-                          "description": "Price adjustment mode. `splits` (default) adjusts for splits. `dividends` adjusts for splits and cash dividends."
+                          "description": "Price adjustment mode. `splits` (default) adjusts for splits. `dividends` adjusts for splits and cash dividends. `none` leaves prices unadjusted, so splits may cause jumps."
                         },
                         "currency": {
                           "type": "string",
@@ -18009,8 +18776,11 @@
                 "60",
                 "240",
                 "D",
+                "1D",
                 "W",
-                "M"
+                "1W",
+                "M",
+                "1M"
               ]
             }
           },
@@ -18061,12 +18831,24 @@
           {
             "name": "session",
             "in": "query",
-            "description": "Trading session. regular (default) preserves existing behavior; extended includes pre-market, regular and post-market bars on supported intraday symbols. The response shape is unchanged.",
+            "description": "Trading session for the symbol. regular is the default. extended adds pre-market and post-market bars where available. Other values select named intraday sessions. See data.info.subsessions for available sessions and data.info.subsession_id for the resolved session. Unavailable named sessions return unsupported_session.",
             "schema": {
               "type": "string",
               "enum": [
                 "regular",
-                "extended"
+                "extended",
+                "23h",
+                "24h",
+                "premarket",
+                "postmarket",
+                "night",
+                "us_regular",
+                "xetr_regular",
+                "fwb_regular",
+                "hkex_regular",
+                "hkex_aht",
+                "jp_regular",
+                "jp_after_hours"
               ],
               "default": "regular"
             }
@@ -18074,12 +18856,13 @@
           {
             "name": "adjustment",
             "in": "query",
-            "description": "Price adjustment mode. `splits` (default) adjusts for splits. `dividends` adjusts for splits and cash dividends.",
+            "description": "Price adjustment mode. `splits` (default) adjusts for splits. `dividends` adjusts for splits and cash dividends. `none` leaves prices unadjusted, so splits may cause jumps.",
             "schema": {
               "type": "string",
               "enum": [
                 "splits",
-                "dividends"
+                "dividends",
+                "none"
               ],
               "default": "splits",
               "example": "splits"
@@ -18092,6 +18875,23 @@
             "schema": {
               "type": "string",
               "example": "EUR"
+            }
+          },
+          {
+            "name": "settlement_as_close",
+            "in": "query",
+            "description": "For futures with info.has_settlement=true and timeframe D, 1D, W, 1W, M or 1M. Use true for settlement prices or false for last trades as the close. Omit to use the provider default. Independent of backadjustment.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "unit_id",
+            "in": "query",
+            "description": "Price unit code for supported commodities, such as GRM or KGM for COMEX:GC1!. The response must match the requested code in info.unit_id. May be combined with currency. Incompatible with replay.",
+            "schema": {
+              "type": "string",
+              "example": "GRM"
             }
           },
           {
@@ -18129,7 +18929,25 @@
           "504": {
             "description": "TradingView request timeout"
           }
-        }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "curl",
+            "label": "cURL",
+            "source": "curl --request GET \\\n  --url 'https://api.tradingviewapi.com/api/price/ohlcv/BINANCE:BTCUSDT?range=10' \\\n  --header 'Authorization: Bearer YOUR_API_KEY'"
+          },
+          {
+            "lang": "javascript",
+            "label": "JavaScript",
+            "source": "const response = await fetch('https://api.tradingviewapi.com/api/price/ohlcv/BINANCE:BTCUSDT?range=10', {\n  method: 'GET',\n  headers: {\n    'Authorization': 'Bearer YOUR_API_KEY'\n  }\n});\nconsole.log(await response.json());"
+          },
+          {
+            "lang": "python",
+            "label": "Python",
+            "source": "import requests\n\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\"\n}\nresponse = requests.get(\"https://api.tradingviewapi.com/api/price/ohlcv/BINANCE:BTCUSDT?range=10\", headers=headers)\nprint(response.json())"
+          }
+        ],
+        "operationId": "getOhlcv"
       }
     },
     "/api/price/ohlcv/batch": {
@@ -18191,8 +19009,11 @@
                             "60",
                             "240",
                             "D",
+                            "1D",
                             "W",
-                            "M"
+                            "1W",
+                            "M",
+                            "1M"
                           ]
                         },
                         "range": {
@@ -18223,25 +19044,47 @@
                           "type": "string",
                           "enum": [
                             "regular",
-                            "extended"
+                            "extended",
+                            "23h",
+                            "24h",
+                            "premarket",
+                            "postmarket",
+                            "night",
+                            "us_regular",
+                            "xetr_regular",
+                            "fwb_regular",
+                            "hkex_regular",
+                            "hkex_aht",
+                            "jp_regular",
+                            "jp_after_hours"
                           ],
                           "default": "regular",
-                          "description": "Trading session. regular (default) preserves existing behavior; extended includes pre-market, regular and post-market bars on supported intraday symbols. The response shape is unchanged."
+                          "description": "Trading session for this item. regular is the default. extended adds pre-market and post-market bars where available. Other values select named intraday sessions. See info.subsessions for available sessions and info.subsession_id for the resolved session. Unavailable named sessions return unsupported_session for this item."
                         },
                         "adjustment": {
                           "type": "string",
                           "enum": [
                             "splits",
-                            "dividends"
+                            "dividends",
+                            "none"
                           ],
                           "default": "splits",
                           "example": "splits",
-                          "description": "Price adjustment mode. `splits` (default) adjusts for splits. `dividends` adjusts for splits and cash dividends."
+                          "description": "Price adjustment mode. `splits` (default) adjusts for splits. `dividends` adjusts for splits and cash dividends. `none` leaves prices unadjusted, so splits may cause jumps."
                         },
                         "currency": {
                           "type": "string",
                           "example": "EUR",
                           "description": "Convert candle prices to the specified currency where the symbol supports it. Omit to use the symbol's original currency."
+                        },
+                        "settlement_as_close": {
+                          "type": "boolean",
+                          "description": "For futures with info.has_settlement=true and timeframe D, 1D, W, 1W, M or 1M. Use true for settlement prices or false for last trades as the close. Omit to use the provider default. Independent of backadjustment."
+                        },
+                        "unit_id": {
+                          "type": "string",
+                          "example": "GRM",
+                          "description": "Price unit code for supported commodities, such as GRM or KGM for COMEX:GC1!. The response must match the requested code in info.unit_id. May be combined with currency. Incompatible with replay."
                         },
                         "replay": {
                           "type": "integer",
@@ -18287,7 +19130,25 @@
           "504": {
             "description": "TradingView connection timeout"
           }
-        }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "curl",
+            "label": "cURL",
+            "source": "curl --request POST \\\n  --url 'https://api.tradingviewapi.com/api/price/ohlcv/batch' \\\n  --header 'Authorization: Bearer YOUR_API_KEY' \\\n  --header 'Content-Type: application/json' \\\n  --data '{\"requests\":[{\"symbol\":\"BINANCE:BTCUSDT\"}]}'"
+          },
+          {
+            "lang": "javascript",
+            "label": "JavaScript",
+            "source": "const response = await fetch('https://api.tradingviewapi.com/api/price/ohlcv/batch', {\n  method: 'POST',\n  headers: {\n    'Content-Type': 'application/json',\n    'Authorization': 'Bearer YOUR_API_KEY'\n  },\n  body: JSON.stringify({\"requests\":[{\"symbol\":\"BINANCE:BTCUSDT\"}]})\n});\nconsole.log(await response.json());"
+          },
+          {
+            "lang": "python",
+            "label": "Python",
+            "source": "import requests\n\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\"\n}\nresponse = requests.post(\"https://api.tradingviewapi.com/api/price/ohlcv/batch\", headers=headers, json={\"requests\":[{\"symbol\":\"BINANCE:BTCUSDT\"}]})\nprint(response.json())"
+          }
+        ],
+        "operationId": "batchGetOhlcv"
       }
     },
     "/api/quote/batch": {
@@ -18324,6 +19185,7 @@
                   },
                   "fields": {
                     "type": "string",
+                    "description": "A preset (all, price, enhanced), one supported field or a comma-separated list of fields.",
                     "default": "all",
                     "example": "all"
                   }
@@ -18555,7 +19417,7 @@
           {
             "name": "fields",
             "in": "query",
-            "description": "Return fields (`all`, `price`, `enhanced`, or a comma-separated custom field list). `all` includes first_bar_time_1d and US night-session ntc/nch/nchp. `enhanced` adds option-contract (strike, expiration), bond (yield_to_maturity), DEX identity (blockchain_addresses), and ETF scalars (aum, nav, expense_ratio) — not the option chain or ETF holdings list. Those live at GET /api/options/{symbol} and GET /api/etf/{symbol}. Derivative metric symbols such as BINANCE:BTCUSDT.P_PREMIUM, _IPRICE, and _MPRICE are quoteable like any other symbol.",
+            "description": "Return fields (`all`, `price`, `enhanced`, one supported field such as `bid`, or a comma-separated custom field list). `all` includes first_bar_time_1d and US night-session ntc/nch/nchp. `enhanced` adds option-contract (strike, expiration), bond (yield_to_maturity), DEX identity (blockchain_addresses), and ETF scalars (aum, nav, expense_ratio) — not the option chain or ETF holdings list. Those live at GET /api/options/{symbol} and GET /api/etf/{symbol}. Derivative metric symbols such as BINANCE:BTCUSDT.P_PREMIUM, _IPRICE, and _MPRICE are quoteable like any other symbol.",
             "schema": {
               "type": "string",
               "default": "all",
@@ -18776,7 +19638,14 @@
                     ]
                   },
                   "filters": {
-                    "type": "object"
+                    "type": "object",
+                    "description": "Use index with one or more IDs from /api/screener/filter-options?id=index (e.g. SYML:SP;SPX with market america). Index membership is limited to the selected market and stock filters. Set is_primary to false for secondary listings only. The default is true."
+                  },
+                  "filter2": {
+                    "$ref": "#/components/schemas/ScreenerFilter2"
+                  },
+                  "price_conversion": {
+                    "$ref": "#/components/schemas/ScreenerPriceConversion"
                   },
                   "sort": {
                     "type": "object"
@@ -18825,18 +19694,36 @@
             "description": "Stock screener data; explicit symbols returns symbol/values rows inside the existing data.totalCount/data envelope"
           },
           "400": {
-            "description": "Invalid explicit symbols/fields query"
+            "description": "Invalid symbols, fields, filter2 or price_conversion"
           },
           "429": {
             "description": "Upstream rate limit in explicit symbols mode"
           },
           "502": {
-            "description": "Upstream error in explicit symbols mode"
+            "description": "Invalid upstream response or unconfirmed financial currency"
           },
           "504": {
             "description": "Upstream timeout"
           }
-        }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "curl",
+            "label": "cURL",
+            "source": "curl --request POST \\\n  --url 'https://api.tradingviewapi.com/api/screener/scan' \\\n  --header 'Content-Type: application/json' \\\n  --header 'Authorization: Bearer YOUR_API_KEY' \\\n  --data '{}'"
+          },
+          {
+            "lang": "javascript",
+            "label": "JavaScript",
+            "source": "const response = await fetch('https://api.tradingviewapi.com/api/screener/scan', {\n  method: 'POST',\n  headers: {\n    'Content-Type': 'application/json',\n    'Authorization': 'Bearer YOUR_API_KEY'\n  },\n  body: JSON.stringify({})\n});\nconst data = await response.json();\nconsole.log(data);"
+          },
+          {
+            "lang": "python",
+            "label": "Python",
+            "source": "import requests\n\nurl = \"https://api.tradingviewapi.com/api/screener/scan\"\nheaders = {\n    \"Content-Type\": \"application/json\",\n    \"Authorization\": \"Bearer YOUR_API_KEY\"\n}\npayload = {}\nresponse = requests.post(url, json=payload, headers=headers)\nprint(response.json())"
+          }
+        ],
+        "operationId": "postScreenerScan"
       }
     },
     "/api/screener/presets": {
@@ -18902,7 +19789,25 @@
           "400": {
             "description": "Invalid column catalog filters when format=columns"
           }
-        }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "curl",
+            "label": "cURL",
+            "source": "curl --request GET \\\n  --url 'https://api.tradingviewapi.com/api/screener/presets' \\\n  --header 'Authorization: Bearer YOUR_API_KEY'"
+          },
+          {
+            "lang": "javascript",
+            "label": "JavaScript",
+            "source": "const response = await fetch('https://api.tradingviewapi.com/api/screener/presets', {\n  method: 'GET',\n  headers: {\n    'Authorization': 'Bearer YOUR_API_KEY'\n  }\n});\nconst data = await response.json();\nconsole.log(data);"
+          },
+          {
+            "lang": "python",
+            "label": "Python",
+            "source": "import requests\n\nurl = \"https://api.tradingviewapi.com/api/screener/presets\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\"\n}\nresponse = requests.get(url, headers=headers)\nprint(response.json())"
+          }
+        ],
+        "operationId": "getScreenerPresets"
       }
     },
     "/api/screener/filter-options": {
@@ -18955,7 +19860,25 @@
           "200": {
             "description": "Screener filter option metadata"
           }
-        }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "curl",
+            "label": "cURL",
+            "source": "curl --request GET \\\n  --url 'https://api.tradingviewapi.com/api/screener/filter-options' \\\n  --header 'Authorization: Bearer YOUR_API_KEY'"
+          },
+          {
+            "lang": "javascript",
+            "label": "JavaScript",
+            "source": "const response = await fetch(`https://api.tradingviewapi.com/api/screener/filter-options`, {\n  method: 'GET',\n  headers: {\n    'Authorization': 'Bearer YOUR_API_KEY'\n  }\n});\nconst data = await response.json();\nconsole.log(data);"
+          },
+          {
+            "lang": "python",
+            "label": "Python",
+            "source": "import requests\n\nurl = \"https://api.tradingviewapi.com/api/screener/filter-options\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\"\n}\nresponse = requests.get(url, headers=headers)\nprint(response.json())"
+          }
+        ],
+        "operationId": "getScreenerFilterOptions"
       }
     },
     "/api/screener/etf/scan": {
@@ -19032,6 +19955,12 @@
                   "filters": {
                     "type": "object"
                   },
+                  "filter2": {
+                    "$ref": "#/components/schemas/ScreenerFilter2"
+                  },
+                  "price_conversion": {
+                    "$ref": "#/components/schemas/ScreenerPriceConversion"
+                  },
                   "sort": {
                     "type": "object"
                   }
@@ -19080,6 +20009,12 @@
         "responses": {
           "200": {
             "description": "ETF screener data"
+          },
+          "400": {
+            "description": "Invalid or unsupported filter2 or price_conversion."
+          },
+          "502": {
+            "description": "Invalid upstream response."
           }
         }
       }
@@ -19202,6 +20137,9 @@
         "responses": {
           "200": {
             "description": "Bond screener data"
+          },
+          "400": {
+            "description": "Bond scans do not support filter2 or price_conversion."
           }
         }
       }
@@ -19280,6 +20218,9 @@
                   "filters": {
                     "type": "object"
                   },
+                  "filter2": {
+                    "$ref": "#/components/schemas/ScreenerFilter2"
+                  },
                   "sort": {
                     "type": "object"
                   }
@@ -19321,6 +20262,12 @@
         "responses": {
           "200": {
             "description": "CEX screener data"
+          },
+          "400": {
+            "description": "Invalid or unsupported filter2 or price_conversion."
+          },
+          "502": {
+            "description": "Invalid upstream response."
           }
         }
       }
@@ -19399,6 +20346,9 @@
                   "filters": {
                     "type": "object"
                   },
+                  "filter2": {
+                    "$ref": "#/components/schemas/ScreenerFilter2"
+                  },
                   "sort": {
                     "type": "object"
                   }
@@ -19446,6 +20396,12 @@
         "responses": {
           "200": {
             "description": "DEX screener data"
+          },
+          "400": {
+            "description": "Invalid or unsupported filter2 or price_conversion."
+          },
+          "502": {
+            "description": "Invalid upstream response."
           }
         }
       }
@@ -19524,6 +20480,9 @@
                   "filters": {
                     "type": "object"
                   },
+                  "filter2": {
+                    "$ref": "#/components/schemas/ScreenerFilter2"
+                  },
                   "sort": {
                     "type": "object"
                   }
@@ -19567,6 +20526,12 @@
         "responses": {
           "200": {
             "description": "Crypto screener data"
+          },
+          "400": {
+            "description": "Invalid or unsupported filter2 or price_conversion."
+          },
+          "502": {
+            "description": "Invalid upstream response."
           }
         }
       }
@@ -19592,7 +20557,7 @@
           {
             "name": "filter",
             "in": "query",
-            "description": "Filter condition (stock/crypto/forex/futures/index/funds/bond/options/undefined)",
+            "description": "Filter by instrument type.",
             "schema": {
               "type": "string",
               "enum": [
@@ -19604,9 +20569,47 @@
                 "funds",
                 "bond",
                 "options",
+                "economic",
                 "undefined"
               ],
               "example": "stock"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "description": "Zero-based result offset. Add the page count to start to fetch the next page while symbols_remaining is positive. Keep enable_grouping disabled to avoid overlapping pages from the provider.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "example": 50
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "description": "Restrict results by two-letter country code. Use sort_by_country to prioritize a country.",
+            "schema": {
+              "type": "string",
+              "example": "US"
+            }
+          },
+          {
+            "name": "sector",
+            "in": "query",
+            "description": "TradingView sector name.",
+            "schema": {
+              "type": "string",
+              "example": "Electronic Technology"
+            }
+          },
+          {
+            "name": "industry",
+            "in": "query",
+            "description": "TradingView industry name.",
+            "schema": {
+              "type": "string",
+              "example": "Telecommunications Equipment"
             }
           },
           {
@@ -19720,7 +20723,13 @@
                         },
                         "count": {
                           "type": "integer",
+                          "description": "Number of results on this page.",
                           "example": 25
+                        },
+                        "symbols_remaining": {
+                          "type": "integer",
+                          "description": "Additional results after this page, when reported by TradingView.",
+                          "example": 0
                         }
                       }
                     },
@@ -19831,6 +20840,9 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid start, country, sector or industry."
+          },
           "500": {
             "description": "Server error",
             "content": {
@@ -19879,7 +20891,7 @@
     "/sse/stream": {
       "get": {
         "summary": "SSE real-time data stream",
-        "description": "Push market snapshots via Server-Sent Events. Idle connections receive heartbeat comments every 30 seconds.\nSnapshots replay every 15 seconds by default. Large subscriptions and blocked connections coalesce updates per symbol;\nthis is not a lossless tick feed. timestamp retains the event creation/replay time. Quote receivedAt records server receipt,\nsentAt records the write attempt, and data.lp_time is the upstream trade time. Replays preserve receivedAt.\n",
+        "description": "Push market snapshots via Server-Sent Events. Idle connections receive heartbeat comments every 30 seconds.\nSnapshots replay every 15 seconds by default. Large subscriptions and blocked connections can coalesce quotes by symbol.\nPrice updates coalesce by symbol and candle time and can revise an earlier candle. Use data.time to identify the candle.\ntimestamp retains the event creation/replay time. Quote receivedAt records server receipt, sentAt records the write attempt,\nand data.lp_time is the upstream trade time. Replays preserve receivedAt.\n",
         "tags": [
           "Real-time Data Stream"
         ],
@@ -19918,13 +20930,56 @@
           },
           {
             "in": "query",
+            "name": "session",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "regular",
+                "extended"
+              ],
+              "default": "regular"
+            },
+            "description": "Trading session for price and quote streams, subject to market availability."
+          },
+          {
+            "in": "query",
+            "name": "adjustment",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "splits",
+                "dividends",
+                "none"
+              ],
+              "default": "splits"
+            },
+            "description": "Price streams only. Select none for unadjusted prices."
+          },
+          {
+            "in": "query",
+            "name": "currency",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Target price currency code for price streams, when supported."
+          },
+          {
+            "in": "query",
+            "name": "backadjustment",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Request futures rollover adjustment for price streams. Defaults to true for dividends and false otherwise."
+          },
+          {
+            "in": "query",
             "name": "fields",
             "schema": {
               "type": "string",
               "default": "all"
             },
             "example": "lp,lp_time",
-            "description": "Optional for quote streams; ignored for price streams. Use all, price (lp only), enhanced, or a comma-separated list of supported quote fields.\nCustom lists limit both upstream subscription fields and the returned data object. Field names are case-sensitive.\nDefault/preset streams emit the initial snapshot and changes to lp, lp_time, bid or ask.\nCustom streams emit changes to any selected field. Omitted, unsupported, blank or repeated parameters retain all fields for compatibility.\n"
+            "description": "Optional for quote streams; ignored for price streams. Use all, price (lp only), enhanced, one field, or a comma-separated list of supported quote fields.\nCustom lists limit both upstream subscription fields and the returned data object. Field names are case-sensitive.\nDefault/preset streams emit the initial snapshot and changes to lp, lp_time, bid or ask.\nCustom streams emit changes to any selected field. Omitted, unsupported, blank or repeated parameters retain all fields for compatibility.\n"
           },
           {
             "in": "query",
@@ -19961,7 +21016,7 @@
             }
           },
           "400": {
-            "description": "Invalid symbols or timeframe"
+            "description": "Invalid symbols, timeframe or market options"
           },
           "401": {
             "description": "Unauthorized"
@@ -20079,7 +21134,7 @@
           "Technical Analysis"
         ],
         "summary": "Get technical analysis",
-        "description": "Get technical analysis data for a specified trading pair (multi-timeframe summary with buy/sell/neutral signals)",
+        "description": "Get technical analysis signals keyed by timeframe. Omit interval for the nine default timeframes, or select one timeframe.",
         "parameters": [
           {
             "name": "symbol",
@@ -20089,6 +21144,24 @@
             "schema": {
               "type": "string",
               "example": "BINANCE:BTCUSDT"
+            }
+          },
+          {
+            "name": "interval",
+            "in": "query",
+            "description": "Select 1, 5, 15, 30, 60, 120 or 240 minutes, or 1D, 1W or 1M. Aliases include 1h, 2h, 4h, D, W and M.",
+            "schema": {
+              "type": "string",
+              "example": "30"
+            }
+          },
+          {
+            "name": "minute_aliases",
+            "in": "query",
+            "description": "Enable lowercase minute aliases such as 1m and 30m. By default 1m means one month. Uppercase 1M always means one month.",
+            "schema": {
+              "type": "boolean",
+              "default": false
             }
           }
         ],
@@ -20131,7 +21204,13 @@
                         "15": {
                           "type": "object"
                         },
+                        "30": {
+                          "type": "object"
+                        },
                         "60": {
+                          "type": "object"
+                        },
+                        "120": {
                           "type": "object"
                         },
                         "240": {
@@ -20199,6 +21278,9 @@
               }
             }
           },
+          "400": {
+            "description": "Unsupported interval or invalid minute_aliases"
+          },
           "500": {
             "description": "Server error"
           }
@@ -20239,6 +21321,15 @@
             "schema": {
               "type": "string",
               "example": "NASDAQ:TSLA"
+            }
+          },
+          {
+            "name": "fields",
+            "in": "query",
+            "description": "Comma-separated, case-sensitive subset of the 81 default field names, without interval suffixes. For example RSI,EMA20,MACD.macd. Encode plus signs as %2B. Use interval for 1, 5, 15, 30, 60, 120 or 240 minutes, 1D, 1W or 1M.",
+            "schema": {
+              "type": "string",
+              "example": "RSI,EMA20"
             }
           },
           {
@@ -20479,6 +21570,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid field selection or interval for selected fields"
           },
           "500": {
             "description": "Server error"

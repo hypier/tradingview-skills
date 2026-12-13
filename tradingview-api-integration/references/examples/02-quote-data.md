@@ -3,6 +3,21 @@
 - Source: `openapi.json`
 - Live Requests: `disabled`
 
+## Select a session and fields
+
+For REST snapshots, choose `session=regular` (default), `extended`, `premarket` or `postmarket` where supported. Pass `fields` as one case-sensitive string. Use a preset (`all` by default, `price` for `lp` only, or `enhanced`), a single field such as `bid`, or a comma-separated list.
+
+The CLI sends query parameters for `GET /api/quote/{symbol}`. For `POST /api/quote/batch`, put `session` and `fields` beside `symbols` in the JSON body. They apply to all 1–10 symbols.
+
+```bash
+tvapi quote NASDAQ:AAPL --session extended --fields bid
+tvapi quote batch --body '{"symbols":["NASDAQ:AAPL","NASDAQ:MSFT"],"session":"regular","fields":"lp,lp_time,bid,ask"}'
+```
+
+Read `data.data` for a single quote. For batches, check each `data.data[]` item's `success` before reading its `data`. A field may be unavailable for the instrument or session. Preserve missing values separately from zero.
+
+Use presets with the hosted MCP tools `tradingview_get_quote` and `tradingview_get_quote_batch`. For precise field selection, use REST or the [SSE and WebSocket examples](11-websocket.md). Live subscriptions accept `regular` and `extended`.
+
 ## Get Batch Quotes
 
 `POST /api/quote/batch`

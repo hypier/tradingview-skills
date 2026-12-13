@@ -3,7 +3,7 @@
 - Source: `openapi.json`
 - Live Requests: `disabled`
 
-This JWT is for SSE and WebSocket only. Connect to `ws.tradingviewapi.com` — see `11-websocket.md`. Do not use this token as a REST `Authorization` header.
+Use a Console API key on your server to mint a JWT for [SSE and WebSocket](11-websocket.md). Keep the mint request body empty (`{}`). Choose `session`, `fields` and price settings in the SSE query or WebSocket subscription message. Never send a stream JWT as a REST credential.
 
 ## Generate JWT Token
 
@@ -21,16 +21,16 @@ curl --request POST \
 
 ### Response
 
-OpenAPI example / fallback
+Read the top-level `token`, `wsUrl` and `sseUrl`. The lifetime depends on your plan. Use `expiresAt` (Unix milliseconds) to refresh before expiry. Keep `token` and `sseExample` out of logs. The example uses a placeholder JWT.
 
 ```json
 {
   "success": true,
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3NzY3Njc2NzMsImV4cCI6MTc3Njc2OTQ3Mywic291cmNlIjoid3Mtand0IiwidXNlcklkIjoidXNlcl8xNzc2NzY3NjczNzczX3AwcGFtMHJ6ZiJ9.H60ARnQ1EAVfwI0rHznQgehmz-_ZMHxWqtz-jZJwflU",
+  "token": "YOUR_STREAM_JWT",
   "expiresIn": "30 minutes",
   "expiresAt": 1776769473000,
   "wsUrl": "wss://ws.tradingviewapi.com/ws",
   "sseUrl": "https://ws.tradingviewapi.com/sse/stream",
-  "sseExample": "curl --location 'https://ws.tradingviewapi.com/sse/stream?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3NzY3Njc2NzMsImV4cCI6MTc3Njc2OTQ3Mywic291cmNlIjoid3Mtand0IiwidXNlcklkIjoidXNlcl8xNzc2NzY3NjczNzczX3AwcGFtMHJ6ZiJ9.H60ARnQ1EAVfwI0rHznQgehmz-_ZMHxWqtz-jZJwflU&symbols=BINANCE:BTCUSDT,BINANC... (10 more chars truncated)"
+  "sseExample": "curl --location 'https://ws.tradingviewapi.com/sse/stream?token=YOUR_STREAM_JWT&symbols=BINANCE:BTCUSDT,BINANCE:ETHUSDT'"
 }
 ```

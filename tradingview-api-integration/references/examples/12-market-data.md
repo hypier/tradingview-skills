@@ -38,10 +38,12 @@ Read snapshot values from `data.metrics` and column mappings from `data.fields`.
 ```bash
 python3 scripts/tv_api.py GET '/api/market-data/NASDAQ:AAPL/overview'
 python3 scripts/tv_api.py GET '/api/market-data/NASDAQ:AAPL/related/bonds?lang=en&start=0&count=10'
-python3 scripts/tv_api.py GET '/api/market-data/NASDAQ:AAPL/related/etfs?lang=en&start=0&count=10'
+python3 scripts/tv_api.py GET '/api/market-data/NASDAQ:AAPL/related/etfs?lang=en&start=0&count=10&sort_by=HoldingWeight'
 ```
 
-Read the overview from `data.overview`. Both related-asset calls return `data.items` and `data.totalCount`. Use `/api/etf/{symbol}` when you need a particular fund's holdings.
+Read the overview from `data.overview`. Both related-asset calls return `data.items` and `data.totalCount`. For ETFs, `sort_by=MarketValue` (default) ranks funds by the value of their position in the requested security. `sort_by=HoldingWeight` ranks by its share of each portfolio. Both sort descending. Use the exact capitalization. Check `marketvalue` and `holdingweight` in each item.
+
+Start at `0` and add the number of items returned to `start`. The ETF page defaults to 100 rows and caps `count` at 150. MCP `tradingview_get_market_data` accepts `category=related_etfs`. Use REST for `sort_by`, `start` and `count`. Use [the ETF profile](19-etf.md) to inspect a fund’s own holdings.
 
 ## Get All Market Data
 

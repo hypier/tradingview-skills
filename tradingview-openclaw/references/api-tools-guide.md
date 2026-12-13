@@ -1,6 +1,6 @@
 # API Tools Usage Guide
 
-The examples below use abbreviated MCP names. On the hosted TradingView MCP, `get_ohlcv` means `tradingview_get_ohlcv`. OpenClaw can apply the same workflows to supplied data.
+The examples below use abbreviated MCP names. On the hosted TradingView MCP, `get_ohlcv` means `tradingview_get_ohlcv`. In OpenClaw, apply the workflows to supplied data only. Direct live research to `tradingview-quantitative` and API integration to `tradingview-api-integration`.
 
 ---
 
@@ -114,6 +114,17 @@ Signal consistency: Monthly/weekly/daily trend direction consistent → High con
 
 ## Key Parameter Description
 
+### Hosted MCP and REST parameters
+
+| Workflow | Hosted MCP | [REST reference](api-documentation.md) |
+| --- | --- | --- |
+| Find a listing | `search_market` uses `limit` and `offset`. | Market search uses zero-based `start`, with optional `country`, `sector` and `industry` restrictions. |
+| Select quote fields | `get_quote` and `get_quote_batch` support `all`, `price` and `enhanced`. Custom strings can return a full quote. | Quotes also accept one field or a comma-separated list. The same selection is available on standard WS and SSE quotes. |
+| Select indicators | `get_ta` accepts `interval` and `include_indicators`. | The indicators route also accepts `fields` such as `RSI,EMA20`. |
+| Screen stocks | `screen_assets` accepts `filters.index` and `filters.is_primary`. Boolean `false` selects secondary listings only. | REST also supports `filter2` for nested conditions and `price_conversion` for financial values. |
+| Find related funds | `get_market_data` with `category='related_etfs'` returns related funds. | `sort_by=HoldingWeight` ranks the funds by the stock's weight in each. |
+| Filter news and ideas | `get_news` takes a `symbol` string. | News lists accept multiple symbols and providers. Ideas support `sort`, `type` and `is_video`. Minds uses the `c` cursor. |
+
 ### get_ohlcv vs get_price
 
 | Need | Series |
@@ -123,7 +134,9 @@ Signal consistency: Monthly/weekly/daily trend direction consistent → High con
 
 On MCP, `get_price` defaults to HeikinAshi and accepts up to 500 bars. `get_ohlcv` accepts up to 5,000. Each supports a Unix-second `from` (forward) or `to` (backward), `adjustment` (`splits` or `dividends`), and `session` (`regular` or `extended`). The batch tools take up to 10 such requests. Set `summary=true` on OHLCV for aggregate window statistics or omit it when you need individual bars.
 
-Use the REST integration for `replay`, `currency`, `strictTo` and `backadjustment`. See the [candle parameter reference](api-documentation.md).
+`get_price` and `get_price_batch` accept an `inputs` object per chart. For `type='Range'`, `inputs.range` controls bar size and the outer `range` counts bars.
+
+REST adds `adjustment=none`, `replay`, `currency`, `strictTo` and explicit `backadjustment`. Standard REST OHLCV also supports `settlement_as_close` on eligible futures and `unit_id` for commodity units. See the [candle parameter reference](api-documentation.md).
 
 ### Timeframe Selection
 
@@ -165,6 +178,8 @@ Detailed indicator fields include the following.
 ### get_calendar Timestamps
 
 The market-wide `get_calendar` takes Unix seconds and a window of up to 40 days. The dedicated `get_earnings_calendar`, `get_dividends_calendar` and `get_economic_calendar` tools accept inclusive `date_from` / `date_to` in ISO format. For example, pass `symbols=['NASDAQ:AAPL']` to filter earnings or dividends to Apple.
+
+`get_economic_calendar` defaults to the US. Check `partial` before treating a window as complete. REST economic events default to all countries. REST earnings, dividend and IPO calendars support `lang`, `columns`, `sort_by` and `sort_order`. Earnings and dividends also support `offset` with `limit`, while IPO supports `preset`. These options are absent from the hosted calendar tools.
 
 ```javascript
 // Current time

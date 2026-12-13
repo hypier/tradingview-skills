@@ -5,6 +5,7 @@
 
 ## Table of Contents
 
+- [Combine providers and symbols](#combine-providers-and-symbols)
 - [Page through recent headlines](#page-through-recent-headlines)
 - [Get News List](#get-news-list)
 - [Get Bond News](#get-bond-news)
@@ -17,13 +18,24 @@
 - [Get Stock News](#get-stock-news)
 - [Get News Details](#get-news-details)
 
+## Combine providers and symbols
+
+```bash
+tvapi request GET '/api/news?provider=reuters,marketbeat&symbol=NASDAQ:AAPL,NASDAQ:MSFT&lang=en'
+tvapi request GET '/api/news/stock?provider=reuters&provider=marketbeat&symbol=NASDAQ:AAPL&symbol=NASDAQ:MSFT&lang=en'
+```
+
+Use comma-separated values or repeat each query key. The API sorts and deduplicates provider IDs and symbols before filtering. This works on `/api/news` and all eight category feeds below. Article detail uses one news ID. For sector filters on the main list, check that the chosen symbols belong to that sector.
+
+MCP `tradingview_get_news` accepts a `symbol` string, `market`, `market_country`, `lang`, `limit` and `offset`. Use REST for `provider`, `sector` and repeated query keys.
+
 ## Page through recent headlines
 
 ```bash
 python3 scripts/tv_api.py GET '/api/news?symbol=NASDAQ:AAPL&paginate=true&limit=20&offset=0'
 ```
 
-Read `data.items` and use the returned `data.next_offset` for the next request while `data.has_more` is true. Pagination covers the most recent 200 articles.
+Read `data.items` and use the returned `data.next_offset` for the next request while `data.has_more` is true. Only the main `/api/news` route supports `paginate=true`. Use a `limit` of 1–200 (default 20) and a non-negative `offset` (default 0). Pagination covers the latest 200 articles. Follow `next_offset` even if an unpaginated response contains a provider cursor.
 
 ## Get News List
 

@@ -1,6 +1,6 @@
 ---
 name: tradingview-api-integration
-description: Use when integrating with, troubleshooting, or querying the TradingView Data API through hosted MCP, the tvapi CLI, Console REST, or RapidAPI. Covers quotes, OHLCV, extended-hours candles and historical replay, options, ETFs, financial history and forecasts, screeners, economic observations, calendars, metadata, and streaming. Also use for endpoint selection, parameter validation, or setting up hosted MCP with Console OAuth in Cursor, VS Code, Claude Code, Claude Desktop, Codex, Gemini CLI, or Windsurf.
+description: Use when integrating with, troubleshooting, or querying the TradingView Data API through hosted MCP, the tvapi CLI, Console REST, or RapidAPI. Covers quote fields, unadjusted OHLCV, futures settlement, commodity units, chart inputs, extended hours, replay, search filters, technical indicators, options, ETFs, financials, screeners, calendars, news, ideas, economic observations, metadata and streaming. Also use for endpoint selection, parameter validation, or setting up hosted MCP with Console OAuth in Cursor, VS Code, Claude Code, Claude Desktop, Codex, Gemini CLI, or Windsurf.
 ---
 
 # TradingView API Integration
@@ -17,11 +17,24 @@ Honor an explicitly requested transport or backend. Otherwise:
 
 Prefer Console for new REST integrations. Use RapidAPI when requested or when RapidAPI is the user's configured REST access. Console and RapidAPI have separate billing. Console OAuth and API keys share the account's REST quota. Report HTTP 402 (`monthly_quota_exhausted`) and honor `Retry-After` on HTTP 429 (`rate_limit_exceeded`). Do not switch backends after a quota or permission error.
 
-Use REST for candle `replay`, `currency`, `backadjustment`, and `strictTo`. Both transports support `session=extended` on intraday candles where available. MCP OHLCV accepts up to 5,000 bars and optional `summary`. MCP chart-style Price accepts up to 500 bars.
+Use REST for candle `adjustment=none`, `settlement_as_close`, `unit_id`, `replay`, `currency`, `backadjustment` and `strictTo`. Both transports support `session=extended` on intraday candles where available. MCP OHLCV accepts up to 5,000 bars and optional `summary`. MCP chart-style Price accepts up to 500 bars.
 
 To reconstruct what a strategy could see mid-candle, pass `replay` in Unix seconds with a positive `range` and omit `from` and `to`. Replay returns standard Japanese candles. To page backward through ordinary history, use `to` and add `strictTo=true` when the cutoff is close to the current time.
 
 Other REST-only operations include `GET /api/symbols`, logo, streaming tokens, SSE, WebSocket, health, news `sector` filters, search `hl` / `exchange` / `enable_grouping`, and related-asset `start` / `count`.
+
+## Choose parameters for v1.2.0
+
+Check the connected tool schema before sending new fields. If the user needs a REST-only option, keep it in the request and use an authorized REST client. Never silently substitute a differently adjusted series.
+
+| Intent | Request and check |
+| --- | --- |
+| Reconcile a historical trade | Use `adjustment=none` for the as-traded price. For a split comparison, repeat with `adjustment=splits` (default), fixing the time window and matching `history[].time`. [Candle examples](references/examples/01-price-data.md) |
+| Futures or commodity chart | On daily, weekly or monthly OHLCV with `info.has_settlement=true`, choose `settlement_as_close=true` for settlement or `false` for the last trade. For a unit conversion, check `info.unit_id`. Omit `unit_id` for replay. |
+| Resolve a listing | Use `country`, `sector` and `industry`. Page REST market search with `start` plus the returned `count` while `symbols_remaining` is positive. Disable grouping. The symbol catalog uses `limit` and `offset`. [Search](references/examples/03-market-search.md) |
+| Select fields | REST `fields` accepts one or more case-sensitive names on quotes and TA indicators. URL-encode `+` as `%2B`. For one minute use `interval=1` or `1m` with `minute_aliases=true`. [TA](references/examples/04-technical-analysis.md) |
+| Compare listings or funds | Combine `filters` with `filter2` on supported scans, verify `fundamental_currency_code` on stock/ETF conversions, or rank related ETFs by `sort_by=HoldingWeight`. [Scans](references/examples/16-screener.md) · [ETF rankings](references/examples/19-etf.md) |
+| Page results | Earnings and dividends use `limit` and `offset`. IPO has `preset` instead of paging. News accepts `provider`. Symbol ideas use `sort`, `type`, `is_video` and page numbers. Minds uses `next_cursor` as `c`. [Calendars](references/examples/08-calendar.md) · [News](references/examples/06-news.md) · [Ideas](references/examples/13-ideas.md) |
 
 ## Hosted MCP with Console OAuth
 
@@ -51,7 +64,15 @@ tvapi candles BINANCE:BTCUSDT --timeframe 1 --replay 1795065570 --range 3
 tvapi screener scan --body '{"symbols":["NASDAQ:AAPL","BINANCE:BTCUSDT"],"fields":["close","RSI|60"]}'
 ```
 
-[CLI guide](https://www.tradingviewapi.com/cli/)
+If the installed command lacks a new flag, pass a quoted path to `tvapi request`. For example, compare the August 28, 2020 AAPL close before and after split adjustment. Match the candle at `1598621400` in both responses.
+
+```bash
+for mode in none splits; do
+  tvapi request GET "/api/price/ohlcv/NASDAQ:AAPL?timeframe=1D&range=7&to=1599004800&adjustment=$mode"
+done
+```
+
+[CLI guide](https://www.tradingviewapi.com/cli/) · [v1.2.0 usage guide](https://www.tradingviewapi.com/blog/tradingview-data-api-v1-2-0-guide/)
 
 ## API-key REST with Python
 
@@ -89,7 +110,7 @@ Map the user's need to an endpoint family. MCP names in parentheses.
 | Option chain (expiries, strikes, OPRA codes) | `GET /api/options/{symbol}?expiration=` (`tradingview_get_options`) — then quote the contract | `18-options.md` |
 | ETF AUM, NAV, holdings | `GET /api/etf/{symbol}?limit=` (`tradingview_get_etf`) — not `market-data/.../related/etfs` | `19-etf.md` |
 | Real Japanese OHLCV | `GET /api/price/ohlcv/{symbol}` or `POST /api/price/ohlcv/batch` (`tradingview_get_ohlcv` / `_batch`) | `01-price-data.md` |
-| Heikin-Ashi / Range chart candles | `GET /api/price/{symbol}?type=HeikinAshi\|Range` (`tradingview_get_price`). Ordinary Price requests default to HeikinAshi. | `01-price-data.md` |
+| Chart candles | `GET /api/price/{symbol}` (`tradingview_get_price`). Default `HeikinAshi`. Send chart `inputs` as JSON text in the query or an object per batch item. | `01-price-data.md` |
 | Earnings / dividend / split markers | `GET /api/price/{symbol}/events` (`tradingview_get_price_events`) | catalog |
 | Buy/Sell signals, RSI, MACD | `GET /api/ta/{symbol}` or `/api/ta/{symbol}/indicators?interval=` (`tradingview_get_ta`) | `04-technical-analysis.md` |
 | Company profile, PE, financials, forecast, related bonds/ETFs | `GET /api/market-data/{symbol}/...` (`tradingview_get_market_data` `category`) | `12-market-data.md` |
@@ -119,7 +140,7 @@ python3 -c "import json; print('\n'.join(json.load(open('references/openapi.json
 python3 -c "import json; print(json.dumps(json.load(open('references/openapi.json'))['paths']['/api/quote/{symbol}'], indent=2))"
 ```
 
-The live spec is at `https://www.tradingviewapi.com/openapi.json` (public, no key). Fetch it to a temporary path when the snapshot seems stale or an endpoint is missing; update the bundled snapshot only when intentionally maintaining this skill:
+The bundled v1.2.0 REST snapshot reports OpenAPI `info.version=2.4.0`. Compare parameter definitions when checking release support. The public website snapshot may lag the live service during a rollout. Fetch a temporary copy when needed.
 
 ```bash
 curl -fsSL https://www.tradingviewapi.com/openapi.json -o /tmp/tradingview-openapi.json
@@ -165,9 +186,9 @@ curl --request POST \
   --data '{}'
 ```
 
-SSE quotes support field selection, for example `https://ws.tradingviewapi.com/sse/stream?token=YOUR_JWT&symbols=BINANCE:BTCUSDT&type=quote&fields=lp,bid,ask`. For candles, use `type=price&timeframe=60`. One timeframe applies to every symbol on that connection.
+Both streams support `session=regular` (default) or `extended`. For quotes use `fields=lp,lp_time` or a single field like `bid`. For candles choose `timeframe`, `adjustment`, `currency` and `backadjustment`. SSE uses `type=quote` or `type=price` and one interval per price connection.
 
-WebSocket: `wss://ws.tradingviewapi.com/ws?token=YOUR_JWT`, then send JSON actions (`subscribe` with `symbol` + optional `timeframe`; `subscribe_quote` with `symbols` array). Server messages are `update` and `quote_update`.
+Open `wss://ws.tradingviewapi.com/ws?token=YOUR_JWT`. Send `subscribe` with `symbol` for candles or `subscribe_quote` with a `symbols` array for quotes. Use separate IDs for different settings. Verify the actual `update` or `quote_update` payload. SSE candle events use `price_update`.
 
 When generating client code for streaming, read **[references/examples/11-websocket.md](references/examples/11-websocket.md)** (and `15-token.md` for the mint response).
 

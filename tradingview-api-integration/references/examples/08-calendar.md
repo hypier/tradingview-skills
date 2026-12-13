@@ -6,6 +6,7 @@
 ## Table of Contents
 
 - [Filter events and company calendars](#filter-events-and-company-calendars)
+- [Sort and select calendar rows](#sort-and-select-calendar-rows)
 - [Get Economic Calendar Events](#get-economic-calendar-events)
 - [Get Earnings Calendar](#get-earnings-calendar)
 - [Get Revenue Calendar](#get-revenue-calendar)
@@ -19,7 +20,30 @@ python3 scripts/tv_api.py GET '/api/calendar/earnings?from=1792108800&to=1795478
 python3 scripts/tv_api.py GET '/api/calendar/revenue?from=1792108800&to=1795478399&symbols=NASDAQ:AAPL,NASDAQ:MSFT&limit=10'
 ```
 
-Use Unix seconds for both required date bounds. Filtered macro events are in `data.result`. Earnings and dividend calendars return symbol rows in `data.data` with the count before the limit in `data.totalCount`.
+Use Unix seconds for `from` and `to`. The end must fall on or after the start and within 40 days. For the economic calendar, `countries` takes precedence over `market`. Omit both for all countries. `currencies` and `min_importance` narrow the provider query. The API retrieves truncated events before applying all filters, including `category`. Check `success` before using `data.result`. The request fails if the provider’s reported total cannot be retrieved.
+
+## Sort and select calendar rows
+
+```bash
+tvapi request GET '/api/calendar/earnings?from=1776700800&to=1777305600&market=america&limit=10&offset=10&sort_by=market_cap_basic&sort_order=desc&columns=name,market_cap_basic,earnings_release_next_date'
+tvapi request GET '/api/calendar/revenue?from=1776700800&to=1777305600&limit=10&offset=0&sort_by=dividends_yield&sort_order=desc&lang=zh_CN&columns=name,sector.tr,dividends_yield,dividend_ex_date_upcoming'
+tvapi request GET '/api/calendar/ipo?from=1776700800&to=1777305600&preset=none&sort_by=ipo_offered_shares&sort_order=desc&lang=zh_CN&columns=name,ipo_offer_status.tr,ipo_offered_shares'
+```
+
+Earnings, dividends (`/revenue`) and IPOs return listings under `data.data`. The default market is `america`. Use `asc` (default) or `desc` for `sort_order`.
+
+| Calendar | `sort_by` choices, default first |
+| --- | --- |
+| Earnings | `logoid`, `name`, `market_cap_basic`, `earnings_release_date`, `earnings_release_next_date` |
+| Dividends | `logoid`, `name`, `dividends_yield`, `dividend_ex_date_recent`, `dividend_ex_date_upcoming` |
+| IPOs | `ipo_offer_time`, `name`, `ipo_offer_price_usd`, `ipo_offered_shares`, `ipo_deal_amount_usd`, `ipo_market_cap_usd` |
+
+- For earnings and dividends, `symbols` accepts 1–50 comma-separated listings and overrides `market`. Either the recent or next event date can match. Sorting still uses the chosen field even if its date falls outside the window.
+- Only earnings and dividends support paging. `offset` skips sorted rows and requires `limit` (1–200), even for `offset=0`. The first `rank` is `offset + 1`. Keep the filters and ordering fixed and advance by the number of returned rows. The total before limiting is `data.totalCount`. An offset equal to that total returns an empty page. A larger offset returns HTTP 400.
+- Supply distinct `columns` from the selected calendar’s row schema. Leave out `symbol` and `rank` because the API always returns both. Omit `columns` for the original fields. Use `lang` (default `en`) for translated names such as `sector.tr` and `country.tr`. Read dotted names literally and allow for English fallback.
+- For IPOs, `preset=none` drops the default `ipo_calendar` preset while keeping the date and market filters. This can add listings. You can sort by a field absent from `columns`.
+
+MCP `tradingview_get_calendar` accepts `type`, `from`, `to` and `market`. The dedicated earnings and dividend MCP tools take a symbol array and ISO dates. Use REST for calendar paging, ordering, translated fields and the IPO preset.
 
 ## Get Economic Calendar Events
 
@@ -29,7 +53,7 @@ Use Unix seconds for both required date bounds. Filtered macro events are in `da
 
 ```bash
 curl --request GET \
-	--url 'https://api.tradingviewapi.com/api/calendar/economic?from=1781193600&to=1781798400&market=america' \
+	--url 'https://api.tradingviewapi.com/api/calendar/economic?from=1776700800&to=1777305600&market=america' \
 	--header 'Authorization: Bearer YOUR_API_KEY'
 ```
 
@@ -125,7 +149,7 @@ OpenAPI example / fallback
 
 ```bash
 curl --request GET \
-	--url 'https://api.tradingviewapi.com/api/calendar/earnings?from=1781193600&to=1781798400&market=america' \
+	--url 'https://api.tradingviewapi.com/api/calendar/earnings?from=1776700800&to=1777305600&market=america' \
 	--header 'Authorization: Bearer YOUR_API_KEY'
 ```
 
@@ -246,7 +270,7 @@ OpenAPI example / fallback
 
 ```bash
 curl --request GET \
-	--url 'https://api.tradingviewapi.com/api/calendar/revenue?from=1781193600&to=1781798400&market=america' \
+	--url 'https://api.tradingviewapi.com/api/calendar/revenue?from=1776700800&to=1777305600&market=america' \
 	--header 'Authorization: Bearer YOUR_API_KEY'
 ```
 
@@ -337,7 +361,7 @@ OpenAPI example / fallback
 
 ```bash
 curl --request GET \
-	--url 'https://api.tradingviewapi.com/api/calendar/ipo?from=1781193600&to=1781798400&market=america' \
+	--url 'https://api.tradingviewapi.com/api/calendar/ipo?from=1776700800&to=1777305600&market=america' \
 	--header 'Authorization: Bearer YOUR_API_KEY'
 ```
 

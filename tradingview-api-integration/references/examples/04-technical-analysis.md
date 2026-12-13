@@ -3,6 +3,19 @@
 - Source: `openapi.json`
 - Live Requests: `disabled`
 
+## Select a signal timeframe and indicator fields
+
+```bash
+tvapi request GET '/api/ta/NASDAQ:AAPL?interval=30'
+tvapi request GET '/api/ta/NASDAQ:AAPL/indicators?interval=30&fields=RSI,EMA20,MACD.macd,ADX%2BDI'
+```
+
+Omit `interval` on `/api/ta/{symbol}` to request the nine default rating timeframes. With a single interval, read the matching key in `data`, such as `data["30"]`. Valid minute values are `1`, `5`, `15`, `30`, `60`, `120` and `240`. Calendar intervals are `1D`, `1W` and `1M`. Aliases include `1h`, `2h`, `4h`, `D`, `W` and `M`.
+
+The `/indicators` route defaults to `1D` and requests 81 fields when `fields` is omitted. Supply comma-separated, case-sensitive names without interval suffixes. Encode `+` as `%2B` in URLs. Read `data["MACD.macd"]` and `data["ADX+DI"]` as literal keys. Unknown fields return HTTP 400.
+
+MCP `tradingview_get_ta` supports `interval`, `minute_aliases` and `include_indicators=true`. Use REST for a custom `fields` list.
+
 ## One-minute and 30-minute indicators
 
 ```bash
@@ -10,7 +23,7 @@ python3 scripts/tv_api.py GET '/api/ta/NASDAQ:AAPL/indicators?interval=1m&minute
 python3 scripts/tv_api.py GET '/api/ta/NASDAQ:AAPL/indicators?interval=30'
 ```
 
-Numeric `interval=1` also selects one minute. The default interpretation of `interval=1m` is monthly.
+On both routes, numeric `interval=1` selects one minute. By default `1m` means one month. Set `minute_aliases=true` to interpret lowercase `1m`, `5m`, `15m` and `30m` as minutes. Uppercase `1M` always means one month.
 
 ## Get Technical Analysis
 

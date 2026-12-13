@@ -3,9 +3,15 @@
 - Source: `openapi.json`
 - Live Requests: `disabled`
 
-ETF AUM, NAV, expense ratio, and top holdings. This is not `GET /api/market-data/{symbol}/related/etfs`, which lists related ETF tickers.
+Use `GET /api/etf/{symbol}` or MCP `tradingview_get_etf` for one fund’s AUM, NAV, expense ratio and top holdings. The REST `limit` defaults to 20 and caps at 100. Compare `data.holdings.length` with `data.holdings_count` before describing the portfolio.
 
-MCP: `tradingview_get_etf`.
+## Find ETFs holding a stock
+
+```bash
+tvapi request GET '/api/market-data/NASDAQ:AAPL/related/etfs?sort_by=HoldingWeight&start=0&count=10'
+```
+
+Pass the held security as the path symbol. `HoldingWeight` orders funds by portfolio share, while `MarketValue` (default) orders them by position value. Both are descending. Take an ETF symbol from `data.items` and use it in the profile request below. See [related assets](12-market-data.md#overview-and-related-assets) for paging and MCP support.
 
 ## Get ETF Profile
 
